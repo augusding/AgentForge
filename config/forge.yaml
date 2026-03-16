@@ -1,0 +1,187 @@
+channels:
+  api:
+    auth_key_env: AGENTFORGE_API_KEY
+    enabled: true
+    port: 8080
+  cli:
+    enabled: true
+  feishu:
+    app_id_env: FEISHU_APP_ID
+    app_secret_env: FEISHU_APP_SECRET
+    enabled: true
+  gateway:
+    enabled: true
+    port: 8765
+  wecom:
+    agent_id_env: WECOM_AGENT_ID
+    corp_id_env: WECOM_CORP_ID
+    enabled: true
+    secret_env: WECOM_SECRET
+context:
+  cache_ttl_hours: 24
+  complexity_rules:
+    complex_keywords:
+    - 战略
+    - 架构
+    - 重构
+    - 规划
+    - 分析竞品
+    - 制定方案
+    simple_max_chars: 100
+  level0_max_tokens: 1200
+  level1_max_tokens: 3000
+  level2_max_tokens: 6000
+  spirit_compact_file: _base_spirit_compact.txt
+  spirit_file: _base_spirit.md
+external_workflows:
+  n8n:
+    auth_key_env: N8N_API_KEY
+    base_url: ''
+    enabled: false
+forge:
+  language: zh-CN
+  name: AgentForge
+  owner: Rocky
+  version: 3.0.0
+guardrails:
+  approval:
+    enabled: true
+    triggers:
+    - action: notify_owner
+      keywords:
+      - 价格
+      - 合同
+      - 法律
+      - 删除
+  budget:
+    daily_limit_usd: 100
+    enabled: true
+    warning_threshold: 0.8
+  operation_risk:
+    enabled: true
+    log_level0: false
+    log_level1: true
+  output:
+    enabled: true
+    pii_detection: true
+    pii_masking: false
+    sensitive_words:
+    - 价格
+    - 合同
+    - 法律
+    - 删除
+  permission:
+    enabled: true
+    levels:
+      1:
+        access:
+        - public_data
+        - own_memory
+      2:
+        access:
+        - public_data
+        - squad_data
+        - own_memory
+      3:
+        access:
+        - all
+heartbeat:
+  check_interval: 60
+  enabled: true
+knowledge:
+  chunk_overlap: 100
+  chunk_size: 500
+  enabled: true
+  retrieval_top_k: 3
+llm:
+  budget:
+    daily_limit: 15000000
+    downgrade_threshold: 0.9
+    hard_stop: true
+    warning_threshold: 0.8
+  cooldown_seconds: 300
+  tiers:
+    tier1:
+      provider: minimax
+      model: MiniMax-M2.5
+      api_key_env: MINIMAX_API_KEY
+    tier2:
+      enabled: true
+      provider: deepseek
+      model: deepseek-chat
+      api_key_env: DEEPSEEK_API_KEY
+    tier3:
+      enabled: true
+      provider: anthropic
+      model: claude-sonnet-4-5-20250929
+      api_key_env: ANTHROPIC_API_KEY
+  routing:
+    budget_fallback: tier2
+    complex_tasks: default
+    quality_scoring: fast
+    simple_tasks: fast
+    standard_tasks: default
+memory:
+  auto_summarize_threshold: 50
+  backend: sqlite
+  db_path: data/memories.db
+  default_retrieval_top_k: 3
+  default_short_term_limit: 20
+  vector_path: data/chroma
+  vector_store: chroma
+memory_v32:
+  active_write:
+    dedup_threshold: 0.9
+    enabled: true
+    max_per_mission: 5
+  distillation:
+    cron: 0 2 * * *
+    days_to_analyze: 7
+    enabled: true
+    model: haiku
+observability:
+  log_file: data/logs/forge.log
+  log_level: INFO
+  mission_tracing: true
+  token_tracking: true
+playbook:
+  confidence_threshold: 0.6
+  enabled: true
+  extraction_enabled: true
+  extraction_model: haiku
+  max_entries_per_agent: 20
+reasoning:
+  enabled: true
+  default_budget: 8000
+  planning_budget: 10000
+  reflection_budget: 5000
+  error_recovery_budget: 8000
+  complex_task_budget: 10000
+  enable_for:
+    planning: true
+    plan_execute: true
+    complex_first_call: true
+    reflection: false
+    error_recovery: true
+tools:
+  dynamic_creation:
+    allowed_agents:
+    - ceo
+    - fullstack
+    - analyst
+    enabled: true
+    max_code_lines: 50
+    max_creations_per_day: 20
+    max_execution_time: 10
+  mcp:
+    enabled: true
+    servers:
+    - args:
+      - -y
+      - '@j0hanz/filesystem-mcp'
+      command: npx
+      name: filesystem-mcp
+    - args:
+      - fastmcp-pdftools
+      command: npx
+      name: fastmcp-pdftools

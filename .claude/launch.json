@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend",
+      "runtimeExecutable": "node.exe",
+      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "3001", "--host"],
+      "port": 3001,
+      "cwd": "frontend"
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["forge.py", "serve"],
+      "port": 8080
+    }
+  ]
+}

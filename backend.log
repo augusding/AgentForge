@@ -1,0 +1,278 @@
+YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ AgentForge Server                                                           │
+│                                                                             │
+│ Profile: ad-monetization                                                    │
+│ Agents: 0 | Squads: 0 | Workflows: 4                                        │
+└─────────────────────────────────────────────────────────────────────────────┘
+正在初始化组件...
+16:35:41 [guardrails.budget] 预算护栏: 使用 USD 预算 $100 → 15000000 tokens
+16:35:41 [core.llm] Tier chain: [('tier1', 'anthropic', 'claude-sonnet-4-5-20250929'), ('tier2', 'deepseek', 'deepseek-chat')]
+16:35:41 [memory.store] V14 迁移完成: 组织级多租户数据隔离
+16:35:41 [memory.store] V15 迁移完成: org_settings + notifications.org_id
+16:35:41 [memory.store] V17 迁移完成: chat 表 org_id 隔离
+16:35:41 [memory.store] V18 迁移完成: 智能工位表
+16:35:42 [tools.registry] 内置工具注册完成: 24 个
+16:35:42 [tools.provider] 元工具 request_capability 已注册
+16:35:42 [core.engine] ToolProvider 初始化完成: 25 个工具已注册
+16:35:42 [core.engine] KnowledgeBase 初始化完成: profile=ad-monetization
+16:35:42 [core.engine] ForgeEngine 初始化完成: profile=ad-monetization, agents=0
+组件初始化完成
+WebSocket 服务 ws://0.0.0.0:8765
+16:35:42 [builder.template_loader] 加载 0 个行业模板
+Builder 引擎 已绑定
+API 服务 http://0.0.0.0:8080
+16:35:42 [scheduler.heartbeat] heartbeats.yaml 未找到: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+无定时任务
+正在启动 n8n 工作流引擎 (port 5678)...
+16:35:42 [integrations.n8n_bridge] 启动 n8n: node D:\AgentForge\n8n\packages\cli\bin\n8n start (port=5678, data=D:\AgentForge\data\n8n)
+16:35:49 [integrations.n8n_bridge] n8n 已就绪 (PID 41672, port 5678)
+n8n 工作流引擎 http://127.0.0.1:5678
+
+服务已启动 (Ctrl+C 停止)
+┌───────────────────── Traceback (most recent call last) ─────────────────────┐
+│ D:\AgentForge\forge.py:1900 in serve_cmd                                    │
+│                                                                             │
+│   1897 │   │   │   n8n_bridge.stop()                                        │
+│   1898 │                                                                    │
+│   1899 │   try:                                                             │
+│ > 1900 │   │   asyncio.run(_serve())                                        │
+│   1901 │   except KeyboardInterrupt:                                        │
+│   1902 │   │   # 停止 n8n 子进程                                            │
+│   1903 │   │   try:                                                         │
+│                                                                             │
+│ ┌──────────────────────────────── locals ─────────────────────────────────┐ │
+│ │       bundle = <core.config_loader.ProfileBundle object at              │ │
+│ │                0x000001E41C4A5F50>                                      │ │
+│ │       engine = <core.engine.ForgeEngine object at 0x000001E41C495FD0>   │ │
+│ │     n8n_port = 5678                                                     │ │
+│ │       no_api = False                                                    │ │
+│ │ no_heartbeat = False                                                    │ │
+│ │       no_n8n = False                                                    │ │
+│ │        no_ws = False                                                    │ │
+│ │      profile = 'ad-monetization'                                        │ │
+│ └─────────────────────────────────────────────────────────────────────────┘ │
+│                                                                             │
+│ C:\Program Files\Python311\Lib\asyncio\runners.py:190 in run                │
+│                                                                             │
+│   187 │   │   │   "asyncio.run() cannot be called from a running event loop │
+│   188 │                                                                     │
+│   189 │   with Runner(debug=debug) as runner:                               │
+│ > 190 │   │   return runner.run(main)                                       │
+│   191                                                                       │
+│   192                                                                       │
+│   193 def _cancel_all_tasks(loop):                                          │
+│                                                                             │
+│ ┌──────────────────────────────── locals ─────────────────────────────────┐ │
+│ │  debug = None                                                           │ │
+│ │   main = <coroutine object serve_cmd.<locals>._serve at                 │ │
+│ │          0x000001E41C400700>                                            │ │
+│ │ runner = <asyncio.runners.Runner object at 0x000001E41BC5DD90>          │ │
+│ └─────────────────────────────────────────────────────────────────────────┘ │
+│                                                                             │
+│ C:\Program Files\Python311\Lib\asyncio\runners.py:118 in run                │
+│                                                                             │
+│   115 │   │                                                                 │
+│   116 │   │   self._interrupt_count = 0                                     │
+│   117 │   │   try:                                                          │
+│ > 118 │   │   │   return self._loop.run_until_complete(task)                │
+│   119 │   │   except exceptions.CancelledError:                             │
+│   120 │   │   │   if self._interrupt_count > 0:                             │
+│   121 │   │   │   │   uncancel = getattr(task, "uncancel", None)            │
+│                                                                             │
+│ ┌──────────────────────────────── locals ─────────────────────────────────┐ │
+│ │        context = <_contextvars.Context object at 0x000001E41C4A6C80>    │ │
+│ │           coro = <coroutine object serve_cmd.<locals>._serve at         │ │
+│ │                  0x000001E41C400700>                                    │ │
+│ │           self = <asyncio.runners.Runner object at 0x000001E41BC5DD90>  │ │
+│ │ sigint_handler = functools.partial(<bound method Runner._on_sigint of   │ │
+│ │                  <asyncio.runners.Runner object at                      │ │
+│ │                  0x000001E41BC5DD90>>, main_task=<Task finished         │ │
+│ │                  name='Task-1' coro=<serve_cmd.<locals>._serve() done,  │ │
+│ │                  defined at D:\AgentForge\forge.py:1796>                │ │
+│ │                  exception=OSError(10048, "error while attempting to    │ │
+│ │                  bind on address ('0.0.0.0', 8765):                     │ │
+│ │                  通常每个套接字地址(协议/网络地址/端口)只允许使用一次 … │ │
+│ │           task = <Task finished name='Task-1'                           │ │
+│ │                  coro=<serve_cmd.<locals>._serve() done, defined at     │ │
+│ │                  D:\AgentForge\forge.py:1796> exception=OSError(10048,  │ │
+│ │                  "error while attempting to bind on address ('0.0.0.0', │ │
+│ │                  8765):                                                 │ │
+│ │                  通常每个套接字地址(协议/网络地址/端口)只允许使用一次 … │ │
+│ └─────────────────────────────────────────────────────────────────────────┘ │
+│                                                                             │
+│ C:\Program Files\Python311\Lib\asyncio\base_events.py:654 in                │
+│ run_until_complete                                                          │
+│                                                                             │
+│    651 │   │   if not future.done():                                        │
+│    652 │   │   │   raise RuntimeError('Event loop stopped before Future com │
+│    653 │   │                                                                │
+│ >  654 │   │   return future.result()                                       │
+│    655 │                                                                    │
+│    656 │   def stop(self):                                                  │
+│    657 │   │   """Stop running the event loop.                              │
+│                                                                             │
+│ ┌──────────────────────────────── locals ─────────────────────────────────┐ │
+│ │   future = <Task finished name='Task-1'                                 │ │
+│ │            coro=<serve_cmd.<locals>._serve() done, defined at           │ │
+│ │            D:\AgentForge\forge.py:1796> exception=OSError(10048, "error │ │
+│ │            while attempting to bind on address ('0.0.0.0', 8765):       │ │
+│ │            通常每个套接字地址(协议/网络地址/端口)只允许使用一次。")>    │ │
+│ │ new_task = False                                                        │ │
+│ │     self = <ProactorEventLoop running=False closed=True debug=False>    │ │
+│ └─────────────────────────────────────────────────────────────────────────┘ │
+│                                                                             │
+│ D:\AgentForge\forge.py:1890 in _serve                                       │
+│                                                                             │
+│   1887 │   │                                                                │
+│   1888 │   │   if tasks:                                                    │
+│   1889 │   │   │   try:                                                     │
+│ > 1890 │   │   │   │   await asyncio.gather(*tasks)                         │
+│   1891 │   │   │   except asyncio.CancelledError:                           │
+│   1892 │   │   │   │   pass                                                 │
+│   1893                                                                      │
+│                                                                             │
+│ ┌──────────────────────────────── locals ─────────────────────────────────┐ │
+│ │      api_cfg = {                                                        │ │
+│ │                │   'auth_key_env': 'AGENTFORGE_API_KEY',                │ │
+│ │                │   'enabled': True,                                     │ │
+│ │                │   'port': 8080                                         │ │
+│ │                }                                                        │ │
+│ │     api_port = 8080                                                     │ │
+│ │        count = 0                                                        │ │
+│ │       engine = <core.engine.ForgeEngine object at 0x000001E41C495FD0>   │ │
+│ │       hb_cfg = {}                                                       │ │
+│ │      logging = <module 'logging' from 'C:\\Program                      │ │
+│ │                Files\\Python311\\Lib\\logging\\__init__.py'>            │ │
+│ │   n8n_bridge = <integrations.n8n_bridge.N8nBridge object at             │ │
+│ │                0x000001E43D4C43D0>                                      │ │
+│ │     n8n_port = 5678                                                     │ │
+│ │       no_api = False                                                    │ │
+│ │ no_heartbeat = False                                                    │ │
+│ │       no_n8n = False                                                    │ │
+│ │        no_ws = False                                                    │ │
+│ │           ok = True                                                     │ │
+│ │ profile_path = 'D:\\AgentForge\\profiles\\ad-monetization'              │ │
+│ │   stop_event = <asyncio.locks.Event object at 0x000001E43EF268D0        │ │
+│ │                [unset]>                                                 │ │
+│ │        tasks = [                                                        │ │
+│ │                │   <Task finished name='Task-2'                         │ │
+│ │                coro=<MessageGateway.start_ws_server() done, defined at  │ │
+│ │                D:\AgentForge\channels\gateway.py:213>                   │ │
+│ │                exception=OSError(10048, "error while attempting to bind │ │
+│ │                on address ('0.0.0.0', 8765):                            │ │
+│ │                通常每个套接字地址(协议/网络地址/端口)只允许使用一次。"… │ │
+│ │                │   <Task finished name='Task-3'                         │ │
+│ │                coro=<APIChannel.start_server() done, defined at         │ │
+│ │                D:\AgentForge\channels\api.py:419>                       │ │
+│ │                exception=OSError(10048, "error while attempting to bind │ │
+│ │                on address ('0.0.0.0', 8080):                            │ │
+│ │                通常每个套接字地址(协议/网络地址/端口)只允许使用一次。"… │ │
+│ │                │   <Task cancelled name='Task-11' coro=<Event.wait()    │ │
+│ │                done, defined at C:\Program                              │ │
+│ │                Files\Python311\Lib\asyncio\locks.py:200>>               │ │
+│ │                ]                                                        │ │
+│ │       ws_cfg = {'enabled': True, 'port': 8765}                          │ │
+│ │      ws_port = 8765                                                     │ │
+│ └─────────────────────────────────────────────────────────────────────────┘ │
+│                                                                             │
+│ D:\AgentForge\channels\gateway.py:309 in start_ws_server                    │
+│                                                                             │
+│   306 │   │   │   │   self._ws_clients.discard(websocket)                   │
+│   307 │   │   │   │   logger.info("WS 客户端断开: %s", remote)              │
+│   308 │   │                                                                 │
+│ > 309 │   │   self._ws_server = await websockets.serve(                     │
+│   310 │   │   │   _handler,                                                 │
+│   311 │   │   │   "0.0.0.0",                                                │
+│   312 │   │   │   self.port,                                                │
+│                                                                             │
+│ ┌──────────────────────────────── locals ─────────────────────────────────┐ │
+│ │       self = <channels.gateway.MessageGateway object at                 │ │
+│ │              0x000001E43F244C50>                                        │ │
+│ │ websockets = <module 'websockets' from 'C:\\Program                     │ │
+│ │              Files\\Python311\\Lib\\site-packages\\websockets\\__init_… │ │
+│ └─────────────────────────────────────────────────────────────────────────┘ │
+│                                                                             │
+│ C:\Program                                                                  │
+│ Files\Python311\Lib\site-packages\websockets\asyncio\server.py:831 in       │
+│ __await_impl__                                                              │
+│                                                                             │
+│   828 │   │   return self.__await_impl__().__await__()                      │
+│   829 │                                                                     │
+│   830 │   async def __await_impl__(self) -> Server:                         │
+│ > 831 │   │   server = await self.create_server                             │
+│   832 │   │   self.server.wrap(server)                                      │
+│   833 │   │   return self.server                                            │
+│   834                                                                       │
+│                                                                             │
+│ ┌─────────────────────────────── locals ────────────────────────────────┐   │
+│ │ self = <websockets.asyncio.server.serve object at 0x000001E43F1AF050> │   │
+│ └───────────────────────────────────────────────────────────────────────┘   │
+│                                                                             │
+│ C:\Program Files\Python311\Lib\asyncio\base_events.py:1536 in create_server │
+│                                                                             │
+│   1533 │   │   │   │   │   │   │   if self._debug:                          │
+│   1534 │   │   │   │   │   │   │   │   logger.warning(msg)                  │
+│   1535 │   │   │   │   │   │   │   continue                                 │
+│ > 1536 │   │   │   │   │   │   raise OSError(err.errno, msg) from None      │
+│   1537 │   │   │   │                                                        │
+│   1538 │   │   │   │   if not sockets:                                      │
+│   1539 │   │   │   │   │   raise OSError('could not bind on any address out │
+│                                                                             │
+│ ┌──────────────────────────────── locals ─────────────────────────────────┐ │
+│ │                    af = <AddressFamily.AF_INET: 2>                      │ │
+│ │               backlog = 100                                             │ │
+│ │             canonname = ''                                              │ │
+│ │             completed = False                                           │ │
+│ │                family = <AddressFamily.AF_UNSPEC: 0>                    │ │
+│ │                 flags = <AddressInfo.AI_PASSIVE: 1>                     │ │
+│ │                    fs = [                                               │ │
+│ │                         │   <coroutine object                           │ │
+│ │                         BaseEventLoop._create_server_getaddrinfo at     │ │
+│ │                         0x000001E43FB20040>                             │ │
+│ │                         ]                                               │ │
+│ │                  host = '0.0.0.0'                                       │ │
+│ │                 hosts = ['0.0.0.0']                                     │ │
+│ │                 infos = {                                               │ │
+│ │                         │   (                                           │ │
+│ │                         │   │   <AddressFamily.AF_INET: 2>,             │ │
+│ │                         │   │   <SocketKind.SOCK_STREAM: 1>,            │ │
+│ │                         │   │   6,                                      │ │
+│ │                         │   │   '',                                     │ │
+│ │                         │   │   ('0.0.0.0', 8765)                       │ │
+│ │                         │   )                                           │ │
+│ │                         }                                               │ │
+│ │                   msg = "error while attempting to bind on address      │ │
+│ │                         ('0.0.0.0', 8765):                              │ │
+│ │                         通常每个套接字地址(协议/网络地址/端"+10         │ │
+│ │                  port = 8765                                            │ │
+│ │                 proto = 6                                               │ │
+│ │                   res = (                                               │ │
+│ │                         │   <AddressFamily.AF_INET: 2>,                 │ │
+│ │                         │   <SocketKind.SOCK_STREAM: 1>,                │ │
+│ │                         │   6,                                          │ │
+│ │                         │   '',                                         │ │
+│ │                         │   ('0.0.0.0', 8765)                           │ │
+│ │                         )                                               │ │
+│ │         reuse_address = False                                           │ │
+│ │            reuse_port = None                                            │ │
+│ │                    sa = ('0.0.0.0', 8765)                               │ │
+│ │                  self = <ProactorEventLoop running=False closed=True    │ │
+│ │                         debug=False>                                    │ │
+│ │                  sock = <socket.socket [closed] fd=-1, family=2,        │ │
+│ │                         type=1, proto=6>                                │ │
+│ │               sockets = [                                               │ │
+│ │                         │   <socket.socket [closed] fd=-1, family=2,    │ │
+│ │                         type=1, proto=6>                                │ │
+│ │                         ]                                               │ │
+│ │              socktype = <SocketKind.SOCK_STREAM: 1>                     │ │
+│ │                   ssl = None                                            │ │
+│ │ ssl_handshake_timeout = None                                            │ │
+│ │  ssl_shutdown_timeout = None                                            │ │
+│ │         start_serving = True                                            │ │
+│ └─────────────────────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────────────────────┘
+OSError: [Errno 10048] error while attempting to bind on address ('0.0.0.0', 
+8765): 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。

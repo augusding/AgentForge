@@ -1,0 +1,32 @@
+# Runtime data
+data/
+*.db
+
+# Environment
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Node
+node_modules/
+frontend/dist/
+
+# Temp / build cache
+.vite/
+NUL
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,120 @@
+
+=== A. ToolRegistry ===
+  [PASS] A1: 初始注册表为空
+  [PASS] A2: 注册后 count=1
+  [PASS] A3: exact_match 找到
+  [PASS] A4: exact_match 未找到返回 None
+  [PASS] A5: 注册3个工具
+  [PASS] A6: 语义搜索找到 search_web
+  [PASS] A7: 语义搜索找到 calc_sum
+  [PASS] A8: 语义搜索空描述返回空
+  [PASS] A9: analyst 无法使用 secret_tool
+  [PASS] A10: analyst 能用 search_web + calc_sum
+  [PASS] A11: admin 可用全部3个工具
+  [PASS] A12: get_handler search_web
+  [PASS] A13: get_handler calc_sum 无handler
+  [PASS] A14: get_by_level builtin=2
+  [PASS] A15: get_by_level official=1
+  [PASS] A16: unregister 成功
+  [PASS] A17: unregister 后 count=2
+  [PASS] A18: 重复 unregister 返回 False
+  [PASS] A19: to_anthropic_tools 格式正确
+  [PASS] A20: register_builtins 注册 6 个
+  [PASS] A21: 内置工具包含 calculator
+  [PASS] A22: 内置工具包含 datetime
+  [PASS] A23: 内置工具包含 json_parser
+
+=== B. Builtin Tool Handlers ===
+  [PASS] B1: calculator 2+3*4=14
+  [PASS] B2: calculator (100-20)/4=20
+  [PASS] B3: calculator 非法字符
+  [PASS] B4: datetime now 返回日期
+  [PASS] B5: datetime diff = 30天
+  [PASS] B6: json extract path=value
+  [PASS] B7: json extract nested path
+  [PASS] B8: json format 美化输出
+  [PASS] B9: text count 字符=11
+  [PASS] B10: text truncate
+  [PASS] B11: text replace
+  [PASS] B12: data sum = 15
+  [PASS] B13: data avg = 20
+  [PASS] B14: data sort
+  [PASS] B15: data filter >3
+  [PASS] B16: data max with field
+  [PASS] B17: data stats 包含统计
+
+=== C. Sandbox ===
+  [PASS] C1: sandbox 正常执行
+  [PASS] C2: sandbox 错误捕获
+  [PASS] C3: sandbox 超时
+  [PASS] C4: validate_code 正常代码通过
+  [PASS] C5: validate_code 拒绝 os.system
+  [PASS] C6: validate_code 拒绝 subprocess
+  [PASS] C7: validate_code 拒绝 eval
+  [PASS] C8: validate_code 行数超限
+  [PASS] C9: validate_code 拒绝 open
+
+=== D. ToolEvolution ===
+  [PASS] D1: 记录3次使用
+  [PASS] D2: 成功率100%
+  [PASS] D3: temporary 3次100% → 可晋升trial
+  [PASS] D4: 晋升后级别=trial
+  [PASS] D5: trial 3次不够(需10次)
+  [PASS] D6: trial 10次100% → 可晋升official
+  [PASS] D7: 4次使用3成功1失败
+  [PASS] D8: 成功率75%
+  [PASS] D9: 75%>=70% 且 4次>=3次 → 可晋升
+  [PASS] D10: 50%<70% 不可晋升
+  [PASS] D11: builtin 级别无法再晋升
+  [PASS] D12: 未知工具不可晋升
+
+=== E. MCPBridge ===
+  [PASS] E1: MCP 未启用返回 None
+  [PASS] E2: MCP 未启用 call 返回提示
+  [PASS] E3: 启用但无服务器
+  [PASS] E4: register_discovered
+  [PASS] E5: discover 从已注册工具找到
+  [PASS] E6: discover 未匹配返回 None
+
+=== F. ToolComposer ===
+  [PASS] F1: 无 LLM 返回 None
+  [PASS] F2: _parse_response 正确解析
+  [PASS] F3: _parse_response 不可组合返回 None
+  [PASS] F4: _parse_response 无效工具名返回 None
+
+=== G. ToolCreator ===
+  [PASS] G1: 无 LLM 返回 None
+  [PASS] G2: _parse_generated 提取代码
+  [PASS] G3: _parse_generated 提取元数据
+  [PASS] G4: _parse_generated 提取描述
+  [PASS] G5: _parse_generated 推断函数名
+  [PASS] G6: _parse_generated 无代码
+
+=== H. ToolProvider ===
+  [PASS] H1: Level 1 精确匹配 calculator
+  [PASS] H2: Level 1 精确匹配 datetime
+  [PASS] H3: Level 1 精确匹配 json_parser
+  [PASS] H4: Level 2 语义搜索 'calculator 计算' → calculator
+  [PASS] H5: Level 2 语义搜索 'JSON 解析' → json_parser
+  [PASS] H6: 四级全降级返回 None
+  [PASS] H7: execute calculator 2^10=1024
+  [PASS] H8: execute 后有使用记录
+  [PASS] H9: get_tools_for_llm 返回 6 个工具
+  [PASS] H10: LLM 工具格式包含 name + input_schema
+  [PASS] H11: analyst 无法 resolve admin_tool
+  [PASS] H12: admin 可以 resolve admin_tool
+  [PASS] H13: 无 handler 工具返回提示
+  [PASS] H14: 3次执行后 total_uses=3
+  [PASS] H15: 3次100%成功 → 自动晋升
+
+=== I. 端到端 ===
+  [PASS] I1: calculator via provider
+  [PASS] I2: datetime via provider
+  [PASS] I3: json_parser via provider
+  [PASS] I4: text_processor via provider
+  [PASS] I5: data_analysis via provider
+  [PASS] I6: http_request resolve 成功
+
+==================================================
+步骤9 测试结果: 98 passed, 0 failed / 98 total
+ALL TESTS PASSED!

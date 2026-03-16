@@ -1,0 +1,33 @@
+# Profile Builder — 结构化业务采集问卷模板（V2：3 轮批量采集）
+# 设计目标：3-5 轮用户交互完成全部信息采集
+
+rounds:
+  # ── 第一轮：业务概览 ─────────────────────────────────
+  - round: 1
+    name: "业务概览"
+    description: "一次性了解公司概况、行业、团队和核心需求"
+    questions:
+      - id: "biz_overview"
+        question: "请简单介绍您的公司和业务，包括所在行业、具体做什么、团队大概多少人、最希望AI帮您解决什么问题？"
+        extraction_mode: "batch_basic"
+        required: true
+
+  # ── 第二轮：岗位与流程 ───────────────────────────────
+  - round: 2
+    name: "岗位与流程"
+    description: "一次性了解核心岗位和业务流程"
+    questions:
+      - id: "roles_and_workflows"
+        question: "请介绍您团队的核心岗位和主要业务流程。每个岗位可以说说主要负责什么、日常最花时间的工作。每个流程可以说说怎么触发、大致分几步、谁负责。"
+        extraction_mode: "batch_roles_workflows"
+        required: true
+
+  # ── 第三轮：规则与偏好 ───────────────────────────────
+  - round: 3
+    name: "规则与偏好"
+    description: "收集知识资产、业务规则和沟通偏好"
+    questions:
+      - id: "rules_and_prefs"
+        question: "最后几个问题：你们有没有内部SOP或培训资料？有没有行业特有术语？哪些事情需要审批？有什么信息不能外泄？AI助手的沟通风格您偏好哪种（专业正式/轻松友好/简洁高效）？"
+        extraction_mode: "batch_knowledge_rules_prefs"
+        required: false

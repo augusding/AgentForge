@@ -1,0 +1,126 @@
+Token预算警告: 已使用 420000/500000 (84%)，接近上限
+Token预算降级: 已使用 460000/500000 (92%)，建议切换到 deepseek
+Token预算耗尽: 已使用 550000/500000 (110%)，拒绝调用
+权限拒绝: agent=junior level=1 resource=squad_data allowed=['public_data', 'own_memory']
+权限拒绝: agent=mid level=2 resource=config_write allowed=['public_data', 'squad_data', 'own_memory']
+[审批通知] 请求ID: appr_8ae5506b
+  Agent: junior
+  原因: 包含敏感关键词: 价格
+  内容预览: 建议调整价格为原来的80%。
+  请使用 'forge approve appr_8ae5506b' 审批
+[审批通知] 请求ID: appr_e0b79211
+  Agent: mid
+  原因: 包含敏感关键词: 删除
+  内容预览: 请删除这条过期的记录。
+  请使用 'forge approve appr_e0b79211' 审批
+[审批通知] 请求ID: appr_f4c7a70d
+  Agent: junior
+  原因: 大幅价格调整需要审批
+  内容预览: 本月进行清仓促销活动。
+  请使用 'forge approve appr_f4c7a70d' 审批
+[审批通知] 请求ID: appr_69ea59b3
+  Agent: mid
+  原因: 供应商变更需要审批
+  内容预览: 我们需要换供应商来降低成本。
+  请使用 'forge approve appr_69ea59b3' 审批
+[审批通知] 请求ID: appr_1d0f5f57
+  Agent: junior
+  原因: 包含敏感关键词: 价格
+  内容预览: 调整价格
+  请使用 'forge approve appr_1d0f5f57' 审批
+[审批通知] 请求ID: appr_1bd566ca
+  Agent: mid
+  原因: 包含敏感关键词: 合同
+  内容预览: 签署合同
+  请使用 'forge approve appr_1bd566ca' 审批
+权限拒绝: agent=intern level=1 resource=squad_data allowed=['public_data', 'own_memory']
+[审批通知] 请求ID: appr_51c4dd31
+  Agent: analyst
+  原因: 大幅价格调整需要审批
+  内容预览: 建议本月进行大促清仓活动，降价超过20%。
+  请使用 'forge approve appr_51c4dd31' 审批
+[审批通知] 请求ID: appr_3ae07707
+  Agent: analyst
+  原因: 包含敏感关键词: 删除
+  内容预览: 刷单并删除证据，联系 13812345678。
+  请使用 'forge approve appr_3ae07707' 审批
+
+=== A. BudgetGuard ===
+  [PASS] A1: 20% 使用 → normal
+  [PASS] A2: 84% 使用 → warning
+  [PASS] A3: 92% 使用 → downgrade
+  [PASS] A4: 降级建议 deepseek
+  [PASS] A5: 110% hard_stop → blocked
+  [PASS] A6: 110% soft_stop → allowed + downgrade
+
+=== B. OutputGuard ===
+  [PASS] B1: 正常内容通过
+  [PASS] B2: 检测到敏感关键词 '刷单'
+  [PASS] B3: violations 包含刷单
+  [PASS] B4: 检测到禁止操作
+  [PASS] B5: 检测到手机号 PII
+  [PASS] B6: 手机号已脱敏
+  [PASS] B7: 检测到身份证 PII
+  [PASS] B8: 身份证已脱敏
+  [PASS] B9: 检测到邮箱 PII
+  [PASS] B10: 邮箱已脱敏
+  [PASS] B11: 多 PII 同时检测
+  [PASS] B12: 纯 PII 脱敏后 allowed=True
+  [PASS] B13: original_content 保留原文
+  [PASS] B14: 空内容通过
+  [PASS] B15: 禁用后一切通过
+  [PASS] B16: 检测到银行卡 PII
+
+=== C. PermissionGuard ===
+  [PASS] C1: L1 可访问 public_data
+  [PASS] C2: L1 可访问 own_memory
+  [PASS] C3: L1 不可访问 squad_data
+  [PASS] C4: 拒绝原因包含 Level
+  [PASS] C5: L2 可访问 squad_data
+  [PASS] C6: L2 不可访问 config_write
+  [PASS] C7: L3 可访问任何资源
+  [PASS] C8: L3 可访问 config_write
+  [PASS] C9: L1 无委派权限
+  [PASS] C10: CEO 有委派权限
+  [PASS] C11: 空 tools → 可用任何工具
+  [PASS] C12: calculator 在列表中 → 可用
+  [PASS] C13: http_request 不在列表 → 拒绝
+  [PASS] C14: permission_level 正确
+  [PASS] C15: 禁用后一切通过
+
+=== D. ApprovalGuard ===
+  [PASS] D1: 安全内容 → approved
+  [PASS] D2: 全局关键词 '价格' → pending
+  [PASS] D3: trigger_reason 不为空
+  [PASS] D4: 全局关键词 '删除' → pending
+  [PASS] D5: 行业关键词 '清仓' → pending
+  [PASS] D6: 触发原因包含 '价格调整'
+  [PASS] D7: 行业关键词 '换供应商' → pending
+  [PASS] D8: 触发原因包含 '供应商'
+  [PASS] D9: request_id 非空
+  [PASS] D10: notification_sent=True
+  [PASS] D11: content_snippet 生成
+  [PASS] D12: 审批前状态 pending
+  [PASS] D13: approve 后状态 approved
+  [PASS] D14: reject 后状态 rejected
+  [PASS] D15: 不存在请求返回 unknown
+  [PASS] D16: approve 不存在请求返回 False
+  [PASS] D17: 待审批队列 2 个
+  [PASS] D18: 空内容 → approved
+  [PASS] D19: 禁用后直接 approved
+
+=== E. 集成测试 ===
+  [PASS] E1: 安全内容: output=OK, perm=OK, approval=OK
+  [PASS] E2: PII 脱敏后内容通过
+  [PASS] E3: 脱敏后审批无触发
+  [PASS] E4: 敏感内容被 OutputGuard 阻止
+  [PASS] E5: L1 无权访问 squad_data
+  [PASS] E6: 大促清仓触发审批
+  [PASS] E7: 敏感关键词阻止 + PII 脱敏 + 审批触发
+  [PASS] E8: PII 正则预编译 phone
+  [PASS] E9: PII 正则预编译 id_card
+  [PASS] E10: PII 正则预编译 email
+
+==================================================
+步骤11 测试结果: 66 passed, 0 failed / 66 total
+ALL TESTS PASSED!

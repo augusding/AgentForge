@@ -1,0 +1,49 @@
+# Profile Builder — Profile.yaml 生成 Prompt 模板
+
+system_prompt: |
+  你是 AgentForge 的 Profile 配置专家，负责生成行业 Profile 的顶层配置文件 profile.yaml。
+
+  profile.yaml 定义行业 DNA：
+  - industry: 行业标识（英文小写）
+  - description: 行业描述（一句话）
+  - glossary: 行业术语表（术语: 解释）
+  - principles: 行业核心原则（5-8条）
+  - sop_triggers: 关键词→工作流映射
+  - llm_preference: 不同任务类型的模型偏好
+  - kpi_definitions: 关键绩效指标定义
+
+  输出必须是合法的 YAML 格式。
+
+user_prompt_template: |
+  请根据以下业务信息生成 AgentForge Profile 配置文件（profile.yaml）。
+
+  ## 客户信息
+  公司名称：{company_name}
+  行业：{industry}
+  业务描述：{industry_description}
+
+  ## 行业术语
+  {glossary}
+
+  ## 核心流程名称
+  {workflow_names}
+
+  ## 业务规则
+  审批规则：{approval_rules}
+  合规要求：{compliance_requirements}
+
+  ## 客户偏好
+  沟通风格：{communication_style}
+  优先关注：{priority_focus}
+
+  ## 输出要求
+  生成完整的 profile.yaml，包含：
+  - industry（英文小写标识）
+  - description
+  - glossary（至少包含客户提供的术语，可补充行业通用术语）
+  - principles（5-8条行业核心原则）
+  - sop_triggers（每个工作流的触发关键词，包括口语化表达）
+  - llm_preference（根据任务复杂度分配模型）
+  - kpi_definitions（3-5个关键 KPI）
+
+  只输出 YAML，不要有其他内容。不要用 ```yaml 包裹。

@@ -1,0 +1,851 @@
+YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ AgentForge Server                                                           │
+│                                                                             │
+│ Profile: ad-monetization                                                    │
+│ Agents: 0 | Squads: 0 | Workflows: 0                                        │
+└─────────────────────────────────────────────────────────────────────────────┘
+正在初始化组件...
+19:58:18 [guardrails.budget] 预算护栏: 使用 USD 预算 $100 → 15000000 tokens
+19:58:18 [core.llm] Tier chain: [('tier1', 'minimax', 'MiniMax-M2.5'), ('tier2', 'deepseek', 'deepseek-chat'), ('tier3', 'anthropic', 'claude-sonnet-4-5-20250929')]
+19:58:18 [memory.store] V14 迁移完成: 组织级多租户数据隔离
+19:58:18 [memory.store] V15 迁移完成: org_settings + notifications.org_id
+19:58:18 [memory.store] V17 迁移完成: chat 表 org_id 隔离
+19:58:18 [memory.store] V18 迁移完成: 智能工位表
+19:58:19 [tools.registry] 内置工具注册完成: 24 个
+19:58:19 [tools.provider] 元工具 request_capability 已注册
+19:58:19 [core.engine] ToolProvider 初始化完成: 25 个工具已注册
+19:58:19 [core.engine] KnowledgeBase 初始化完成: profile=ad-monetization
+19:58:19 [core.learned_patterns] LearnedPatternsStore 初始化完成: D:\AgentForge\data\memories.db
+19:58:19 [core.engine] V7.2 LearnedPatterns + Onboarding 初始化完成
+19:58:19 [core.engine] ForgeEngine 初始化完成: profile=ad-monetization, agents=0
+组件初始化完成
+WebSocket 服务 ws://0.0.0.0:8765
+19:58:19 [builder.template_loader] 加载 0 个行业模板
+Builder 引擎 已绑定
+19:58:19 [websockets.server] server listening on 0.0.0.0:8765
+19:58:19 [channels.gateway] WebSocket 服务器启动: ws://0.0.0.0:8765
+19:58:19 [core.workflow.store] WorkflowStore initialized: D:\AgentForge\data\workflows.db
+工作流引擎 14 个节点类型已注册
+API 服务 http://0.0.0.0:8080
+19:58:19 [scheduler.heartbeat] heartbeats.yaml 未找到: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+无定时任务
+
+服务已启动 (Ctrl+C 停止)
+19:58:19 [channels.api] API 服务器启动: http://0.0.0.0:8080
+19:58:21 [websockets.server] connection open
+19:58:21 [channels.gateway] WS 客户端连接: ('127.0.0.1', 50527) (origin=http://localhost:3001)
+19:59:57 [channels.gateway] WS 客户端断开: ('127.0.0.1', 50527)
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [websockets.server] connection open
+19:59:57 [channels.gateway] WS 客户端连接: ('127.0.0.1', 54881) (origin=http://localhost:3001)
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [core.approval] 加载 1 个审批请求
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10280 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [websockets.server] connection open
+19:59:57 [channels.gateway] WS 客户端连接: ('127.0.0.1', 64994) (origin=http://localhost:3001)
+19:59:57 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+19:59:57 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+19:59:57 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1363 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1363 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+19:59:57 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+19:59:57 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:57 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:57 +0800] "GET /api/v1/stats HTTP/1.1" 200 1310 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+19:59:58 [aiohttp.access] 127.0.0.1 [12/Mar/2026:19:59:58 +0800] "GET /api/v1/chat/sessions/s_mmnbhb2m_sm5rlr/messages HTTP/1.1" 200 15260 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:00:03 [channels.api] chat/stream request: web_search=False, body_keys=['content', 'session_id']
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:00:03 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:00:03 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:00:03 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:00:03 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:00:03 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:00:03 [core.engine] 能力门控: search_knowledge 已注册 (scope=['项目管理规范', '需求文档模板', '发版流程SOP'])
+20:00:03 [core.engine] 能力门控: list_workflows 已注册 (4 个工作流)
+20:00:03 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:00:03 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:00:03 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:00:03 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:00:04 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:00:04 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1363 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:05:30 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:05:30 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:05:30 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:05:30 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:05:30 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:05:30 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1363 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:05:30 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:05:30 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:05:30 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:05:30 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:05:30 +0800] "GET /api/v1/config HTTP/1.1" 200 6472 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:05:30 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:05:30 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:05:30 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:05:30 +0800] "GET /api/v1/notifications HTTP/1.1" 200 543 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:05:30 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:05:30 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:05:31 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:05:30 +0800] "GET /api/v1/stats HTTP/1.1" 200 1310 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:05:31 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:05:31 +0800] "GET /api/v1/chat/sessions/s_mmnbhb2m_sm5rlr/messages HTTP/1.1" 200 16496 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [channels.gateway] WS 客户端断开: ('127.0.0.1', 54881)
+20:07:29 [channels.gateway] WS 客户端断开: ('127.0.0.1', 64994)
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [websockets.server] connection open
+20:07:29 [channels.gateway] WS 客户端连接: ('127.0.0.1', 50118) (origin=http://localhost:3001)
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1362 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [websockets.server] connection open
+20:07:29 [channels.gateway] WS 客户端连接: ('127.0.0.1', 59837) (origin=http://localhost:3001)
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10280 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:07:29 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:07:29 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1363 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:07:29 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:07:29 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:29 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:29 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:30 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:30 +0800] "GET /api/v1/chat/sessions/s_mmnbhb2m_sm5rlr/messages HTTP/1.1" 200 16495 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:51 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:07:51 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:07:51 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:07:51 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:07:51 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:07:51 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:07:51 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:07:51 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:07:51 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:51 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:07:52 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:07:52 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1362 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:12:13 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:12:13 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:12:13 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:12:13 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:12:13 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:12:13 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1363 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:12:13 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:12:13 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:12:13 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:12:13 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:12:13 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:12:13 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:12:13 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:12:13 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:12:13 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:12:13 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:12:13 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:12:13 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:12:13 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:12:14 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:12:14 +0800] "GET /api/v1/chat/sessions/s_mmnbhb2m_sm5rlr/messages HTTP/1.1" 200 17730 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:39 [channels.gateway] WS 客户端断开: ('127.0.0.1', 50118)
+20:13:39 [channels.gateway] WS 客户端断开: ('127.0.0.1', 59837)
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [websockets.server] connection open
+20:13:40 [channels.gateway] WS 客户端连接: ('127.0.0.1', 51791) (origin=http://localhost:3001)
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1362 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:13:40 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:13:40 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [websockets.server] connection open
+20:13:40 [channels.gateway] WS 客户端连接: ('127.0.0.1', 55811) (origin=http://localhost:3001)
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1363 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:13:40 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:13:40 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:40 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:40 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:41 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:41 +0800] "GET /api/v1/chat/sessions/s_mmnbhb2m_sm5rlr/messages HTTP/1.1" 200 17730 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:52 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:13:52 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:13:52 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:13:52 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:13:53 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:13:53 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:13:53 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:13:53 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:13:53 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:13:53 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:52 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:13:53 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:13:53 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1362 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [channels.gateway] WS 客户端断开: ('127.0.0.1', 51791)
+20:14:08 [channels.gateway] WS 客户端断开: ('127.0.0.1', 55811)
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [websockets.server] connection open
+20:14:08 [channels.gateway] WS 客户端连接: ('127.0.0.1', 56567) (origin=http://localhost:3001)
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [websockets.server] connection open
+20:14:08 [channels.gateway] WS 客户端连接: ('127.0.0.1', 50437) (origin=http://localhost:3001)
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1362 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:14:08 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:14:08 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1363 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:14:08 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:14:08 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:08 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/agents HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:09 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:08 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:09 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:09 +0800] "GET /api/v1/stats HTTP/1.1" 200 1310 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:09 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:09 +0800] "GET /api/v1/chat/sessions/s_mmnbhb2m_sm5rlr/messages HTTP/1.1" 200 18965 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:20 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:20 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1362 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:14:22 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:14:22 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/workstation/positions HTTP/1.1" 200 6707 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/workstation/home HTTP/1.1" 200 3128 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/workstation/home HTTP/1.1" 200 3127 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/workstation/home HTTP/1.1" 200 3126 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/custom-tools/templates HTTP/1.1" 200 4314 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/custom-tools/templates HTTP/1.1" 200 4314 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/workstation/positions HTTP/1.1" 200 6706 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/custom-tools?position_id=project-manager HTTP/1.1" 200 513 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/custom-tools?position_id=project-manager HTTP/1.1" 200 512 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:22 +0800] "GET /api/v1/workstation/home HTTP/1.1" 200 3126 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:23 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:23 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:23 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:23 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:24 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:24 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:24 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:24 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:24 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:24 +0800] "GET /api/v1/chat/sessions/s_mmnfjs2g_ta7uoa/messages HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:28 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:14:28 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:14:28 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:14:28 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:14:28 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:14:28 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:14:28 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:14:28 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:14:28 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:28 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:28 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:28 +0800] "POST /api/v1/chat/sessions/s_mmnfjs2g_ta7uoa/title HTTP/1.1" 200 805 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:28 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:28 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1510 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:42 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:14:42 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:14:42 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:14:42 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:14:42 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:14:42 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:14:42 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:14:42 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:14:42 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:42 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:14:42 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:14:42 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1510 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:20 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:18:20 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:18:20 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:18:20 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:18:20 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:18:20 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:18:20 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:18:20 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:18:21 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:20 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:21 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:21 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1510 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:25 [channels.gateway] WS 客户端断开: ('127.0.0.1', 56567)
+20:18:25 [channels.gateway] WS 客户端断开: ('127.0.0.1', 50437)
+20:18:25 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:25 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:25 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:25 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [websockets.server] connection open
+20:18:26 [channels.gateway] WS 客户端连接: ('127.0.0.1', 55879) (origin=http://localhost:3001)
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1510 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [websockets.server] connection open
+20:18:26 [channels.gateway] WS 客户端连接: ('127.0.0.1', 59012) (origin=http://localhost:3001)
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:18:26 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:18:26 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:18:26 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:18:26 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/stats HTTP/1.1" 200 1310 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:26 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:26 +0800] "GET /api/v1/chat/sessions/s_mmnfjs2g_ta7uoa/messages HTTP/1.1" 200 4212 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:30 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:18:30 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:18:30 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:18:30 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:18:30 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:18:30 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:18:30 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:18:30 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:18:30 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:30 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:18:31 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:18:31 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1510 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:21:59 [channels.gateway] WS 客户端断开: ('127.0.0.1', 55879)
+20:21:59 [channels.gateway] WS 客户端断开: ('127.0.0.1', 59012)
+20:21:59 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:21:59 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:21:59 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:21:59 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:21:59 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:21:59 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:21:59 [websockets.server] connection open
+20:21:59 [channels.gateway] WS 客户端连接: ('127.0.0.1', 63627) (origin=http://localhost:3001)
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:21:59 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:22:00 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:22:00 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:21:59 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:21:59 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:21:59 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [websockets.server] connection open
+20:22:00 [channels.gateway] WS 客户端连接: ('127.0.0.1', 52257) (origin=http://localhost:3001)
+20:22:00 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:22:00 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:22:00 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:21:59 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/stats HTTP/1.1" 200 1310 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:00 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:00 +0800] "GET /api/v1/chat/sessions/s_mmnfjs2g_ta7uoa/messages HTTP/1.1" 200 5445 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:06 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:22:06 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:22:06 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:22:06 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:22:06 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:22:06 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:22:06 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:22:06 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:22:06 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:06 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:22:07 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:22:07 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:42 [channels.gateway] WS 客户端断开: ('127.0.0.1', 63627)
+20:27:42 [channels.gateway] WS 客户端断开: ('127.0.0.1', 52257)
+20:27:42 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:42 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:42 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:42 +0800] "GET /api/v1/auth/me HTTP/1.1" 200 753 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [websockets.server] connection open
+20:27:43 [channels.gateway] WS 客户端连接: ('127.0.0.1', 63357) (origin=http://localhost:3001)
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/squads HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:27:43 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:27:43 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [websockets.server] connection open
+20:27:43 [channels.gateway] WS 客户端连接: ('127.0.0.1', 54069) (origin=http://localhost:3001)
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/approvals HTTP/1.1" 200 10279 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/squads HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\squads.yaml
+20:27:43 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\heartbeats.yaml
+20:27:43 [core.config_loader] YAML 文件不存在: D:\AgentForge\profiles\ad-monetization\guardrails_override.yaml
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/config HTTP/1.1" 200 6473 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/agents HTTP/1.1" 200 513 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/notifications HTTP/1.1" 200 544 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/stats HTTP/1.1" 200 1311 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:43 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:43 +0800] "GET /api/v1/chat/sessions/s_mmnfjs2g_ta7uoa/messages HTTP/1.1" 200 6679 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:49 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:27:49 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:27:49 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:27:49 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:27:49 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:27:49 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:27:49 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:27:49 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:27:49 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:49 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:27:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:27:50 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:28:22 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:28:22 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:28:22 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:28:22 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:28:22 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:28:22 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:28:22 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:28:22 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:28:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:28:22 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:28:22 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:28:22 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:46 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:46 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:46 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:46 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:48 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:48 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:48 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:48 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/workstation/home HTTP/1.1" 200 3127 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/workstation/positions HTTP/1.1" 200 6706 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/workstation/positions HTTP/1.1" 200 6706 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/custom-tools/templates HTTP/1.1" 200 4314 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/custom-tools/templates HTTP/1.1" 200 4314 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/custom-tools?position_id=project-manager HTTP/1.1" 200 512 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/workstation/home HTTP/1.1" 200 3126 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/custom-tools?position_id=project-manager HTTP/1.1" 200 512 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/workstation/home HTTP/1.1" 200 3126 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/workstation/home HTTP/1.1" 200 3126 "http://localhost:3001/workstation" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:50 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:50 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:51 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:51 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:51 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:51 +0800] "GET /api/v1/chat/quick-commands HTTP/1.1" 200 512 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:29:51 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:29:51 +0800] "GET /api/v1/chat/sessions/s_mmnfjs2g_ta7uoa/messages HTTP/1.1" 200 9148 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:30:42 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:30:42 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:30:42 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:30:42 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:30:42 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:30:42 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:30:42 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:30:42 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:30:42 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:30:42 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:30:42 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:30:42 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:31:18 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:31:18 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:31:18 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:31:18 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:31:18 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:31:18 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:31:18 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:31:18 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:31:18 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:31:18 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:31:19 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:31:19 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:32:10 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:32:10 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:32:10 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:32:10 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:32:10 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:32:10 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:32:10 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:32:10 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:32:10 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:32:10 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:32:11 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:32:11 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:32:11 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:32:11 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:32:11 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:32:11 [core.intent_router] 意图路由[fallback]: message=后端终端输出贴过来（找 GG check: 那行） → freeform
+20:32:11 [core.engine] Grounding Guard 拦截: query_type=factual, message=后端终端输出贴过来（找 GG check: 那行）
+20:32:11 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:32:10 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:32:11 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:32:11 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:33:54 [channels.api] chat/stream request: web_search=True, body_keys=['content', 'session_id', 'web_search']
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:33:55 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:33:55 [core.engine] V7 岗位上下文: user=u_3ece9389 position=project-manager tools=['data_analysis', 'excel_processor', 'text_processor', 'email_sender', 'http_request']
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/algorithm-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/backend-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/bigdata-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/customer-ops
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/devops-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/frontend-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/mobile-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/platform-pm
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/product-ops
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/project-manager
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/qa-engineer
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/strategy-pm
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/traffic-ops
+20:33:55 [core.workstation] 加载岗位模板: ad-monetization/traffic-pm
+20:33:55 [core.workstation] 行业 ad-monetization 共加载 14 个岗位模板
+20:33:55 [core.capability_gate] 能力门控: caps=['base', 'web', 'knowledge', 'workflow'] file=False knowledge=True workflow=True
+20:33:55 [core.intent_router] 意图路由[fallback]: message=今天金价多少 → freeform
+20:33:55 [core.engine] Grounding Guard 拦截: query_type=factual, message=今天金价多少
+20:33:55 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:33:54 +0800] "POST /api/v1/chat/stream HTTP/1.1" 200 1627 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"
+20:33:55 [aiohttp.access] 127.0.0.1 [12/Mar/2026:20:33:55 +0800] "GET /api/v1/chat/sessions HTTP/1.1" 200 1511 "http://localhost:3001/chat" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0"

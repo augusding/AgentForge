@@ -1,0 +1,65 @@
+# Profile Builder — 校准评估 Prompt 模板
+
+evaluation_prompt: |
+  评估以下 AI Agent 的执行结果是否符合期望。
+
+  任务指令：{instruction}
+  期望行为：{expected_behavior}
+  期望关键内容：{expected_output_keywords}
+  实际结果：{actual_result}
+
+  请输出 JSON：
+  {{
+      "score": 0-10分,
+      "analysis": "差距分析",
+      "adjustments": ["修正建议1", "修正建议2"]
+  }}
+
+  评分标准：
+  - 10分：完全符合，结果专业全面
+  - 7-9分：基本符合，小瑕疵可接受
+  - 4-6分：部分符合，缺少重要内容
+  - 1-3分：不符合，需大幅调整
+
+  差距分析要求：
+  - 具体指出哪些期望内容缺失
+  - 哪些输出内容与期望不一致
+  - 是否有多余或错误的内容
+
+  修正建议要求：
+  - 具体到哪个 Agent 的哪个字段需要修改
+  - 给出修改方向（如：在 soul_full 中补充 xxx 知识）
+  - 每轮不超过 5 条修正建议
+
+adjustment_prompt: |
+  根据以下校准反馈，修改 Agent 配置。
+
+  ## 原始配置
+  {original_yaml}
+
+  ## 修正建议
+  {adjustments}
+
+  ## 要求
+  - 只修改建议中指出的部分，其他保持不变
+  - 修改后的配置必须是合法 YAML
+  - soul_core 修改后仍不超过50字
+  - soul_full 修改后仍在200-500字范围
+
+  输出完整的修改后 YAML 配置。不要用 ```yaml 包裹。
+
+summary_prompt: |
+  总结以下校准结果，生成校准报告。
+
+  ## 校准用例和结果
+  {cases_summary}
+
+  ## 总体评估
+  请输出 JSON：
+  {{
+      "overall_score": 平均分,
+      "passed": true/false（所有case>=7分则通过）,
+      "strengths": ["优势1", "优势2"],
+      "weaknesses": ["不足1", "不足2"],
+      "recommendation": "总体建议"
+  }}

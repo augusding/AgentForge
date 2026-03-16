@@ -1,0 +1,361 @@
+@import "tailwindcss";
+
+/* ============================================
+   AgentForge Design System — Tailwind v4 Theme
+   ============================================ */
+
+@theme {
+  /* --- Colors: Primary --- */
+  --color-primary: #1E3A5F;
+  --color-primary-light: #2D5F8A;
+  --color-primary-dark: #0F2440;
+
+  /* --- Colors: Accent --- */
+  --color-accent: #4ECDC4;
+  --color-accent-light: #7EDDD6;
+
+  /* --- Colors: Semantic --- */
+  --color-success: #2ECC71;
+  --color-warning: #F39C12;
+  --color-danger: #E74C3C;
+  --color-info: #3498DB;
+
+  /* --- Colors: Neutral --- */
+  --color-bg: #F8FAFB;
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #F1F5F9;
+  --color-border: #E2E8F0;
+  --color-text: #1A202C;
+  --color-text-secondary: #64748B;
+  --color-text-muted: #94A3B8;
+
+  /* --- Colors: Agent Identity --- */
+  --color-agent-ceo: #8B5CF6;
+  --color-agent-analyst: #3B82F6;
+  --color-agent-content: #EC4899;
+  --color-agent-developer: #10B981;
+  --color-agent-cs: #F59E0B;
+  --color-agent-pm: #6366F1;
+  --color-agent-ops: #14B8A6;
+  --color-agent-marketing: #F43F5E;
+
+  /* --- Fonts --- */
+  --font-heading: 'DM Sans', 'Noto Sans SC', system-ui, sans-serif;
+  --font-body: 'DM Sans', 'Noto Sans SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* --- Border Radius --- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* --- User Bubble --- */
+  --color-user-bubble: #E0EFFF;
+  --color-user-bubble-text: #1a202c;
+
+  /* --- Agent Bubble --- */
+  --color-agent-bubble: #F7F8FA;
+  --color-agent-bubble-border: #EAECF0;
+
+  /* --- Shadows --- */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.12);
+  --shadow-glow: 0 0 20px rgba(78, 205, 196, 0.15);
+}
+
+/* ============================================
+   Global Base Styles
+   ============================================ */
+
+html {
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-text-muted);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-secondary);
+}
+
+/* ============================================
+   Dark Mode
+   ============================================ */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0F1419;
+    --color-surface: #1A202C;
+    --color-surface-hover: #2D3748;
+    --color-border: #2D3748;
+    --color-text: #E2E8F0;
+    --color-text-secondary: #A0AEC0;
+    --color-text-muted: #718096;
+    --color-user-bubble: #1A3353;
+    --color-user-bubble-text: #E2E8F0;
+    --color-agent-bubble: #1C2533;
+    --color-agent-bubble-border: #334155;
+  }
+}
+
+.dark {
+  --color-bg: #0F1419;
+  --color-surface: #1A202C;
+  --color-surface-hover: #2D3748;
+  --color-border: #2D3748;
+  --color-text: #E2E8F0;
+  --color-text-secondary: #A0AEC0;
+  --color-text-muted: #718096;
+  --color-user-bubble: #1A3353;
+  --color-user-bubble-text: #E2E8F0;
+  --color-agent-bubble: #1C2533;
+  --color-agent-bubble-border: #334155;
+}
+
+/* ============================================
+   Mobile Responsive Helpers
+   ============================================ */
+
+@media (max-width: 768px) {
+  .sidebar-collapsed {
+    width: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+  }
+
+  /* Mobile: minimum touch target 44px */
+  button, a, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Exclude small inline buttons (icon buttons, badges) */
+  button.p-1, button.p-1\.5, .group button {
+    min-height: unset;
+    min-width: unset;
+  }
+
+  /* Code blocks scroll horizontally */
+  pre, code {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+}
+
+/* ============================================
+   Animations
+   ============================================ */
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 0.3s ease-out;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.3s ease-out;
+}
+
+/* ============================================
+   Focus visible ring
+   ============================================ */
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ============================================
+   Print — hide non-essential elements
+   ============================================ */
+
+@media print {
+  header, nav, footer, .no-print { display: none !important; }
+  main { padding: 0 !important; }
+}
+
+/* ============================================
+   Workflow Execution Animations
+   ============================================ */
+
+/* Running node: breathing pulse glow */
+@keyframes node-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(59, 130, 246, 0.3); }
+  50%      { box-shadow: 0 0 20px rgba(59, 130, 246, 0.6); }
+}
+.node-running-pulse {
+  animation: node-pulse 1.5s ease-in-out infinite;
+}
+
+/* Waiting node: amber pulse */
+@keyframes node-waiting-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(245, 158, 11, 0.2); }
+  50%      { box-shadow: 0 0 16px rgba(245, 158, 11, 0.5); }
+}
+.node-waiting-pulse {
+  animation: node-waiting-pulse 2s ease-in-out infinite;
+}
+
+/* Edge flow: animated dashes moving along the path */
+@keyframes edge-dash-flow {
+  to { stroke-dashoffset: -24; }
+}
+.edge-flow-dash {
+  animation: edge-dash-flow 0.6s linear infinite;
+}
+
+/* ============================================
+   Chat Message Typography
+   ============================================ */
+
+/* Override prose sizes inside chat bubbles for a refined look */
+.chat-bubble .prose {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.chat-bubble .prose p {
+  margin-top: 0.4em;
+  margin-bottom: 0.4em;
+}
+.chat-bubble .prose p:first-child {
+  margin-top: 0;
+}
+.chat-bubble .prose p:last-child {
+  margin-bottom: 0;
+}
+.chat-bubble .prose h1,
+.chat-bubble .prose h2,
+.chat-bubble .prose h3 {
+  margin-top: 0.8em;
+  margin-bottom: 0.3em;
+  font-weight: 600;
+}
+.chat-bubble .prose h1 { font-size: 15px; }
+.chat-bubble .prose h2 { font-size: 13.5px; }
+.chat-bubble .prose h3 { font-size: 12.5px; }
+.chat-bubble .prose ul,
+.chat-bubble .prose ol {
+  margin-top: 0.2em;
+  margin-bottom: 0.2em;
+  padding-left: 1.3em;
+}
+.chat-bubble .prose li {
+  margin-top: 0.1em;
+  margin-bottom: 0.1em;
+  line-height: 1.5;
+}
+.chat-bubble .prose li > p {
+  margin: 0;
+}
+/* 列表保持单列，避免内容错乱 */
+/* 嵌套列表不多列 */
+.chat-bubble .prose ul ul,
+.chat-bubble .prose ol ul,
+.chat-bubble .prose ul ol {
+  columns: 1;
+}
+.chat-bubble .prose strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+.chat-bubble .prose code:not(pre code) {
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-surface-hover);
+}
+.chat-bubble .prose pre {
+  font-size: 12px;
+  border-radius: 8px;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+.chat-bubble .prose blockquote {
+  border-left: 3px solid var(--color-accent);
+  padding-left: 0.8em;
+  margin: 0.4em 0;
+  color: var(--color-text-secondary);
+  font-style: normal;
+  font-size: 12.5px;
+}
+.chat-bubble .prose table {
+  font-size: 12px;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  border-collapse: collapse;
+  width: 100%;
+}
+.chat-bubble .prose th {
+  text-align: left;
+  padding: 6px 10px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 600;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.chat-bubble .prose td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12px;
+}
+.chat-bubble .prose hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 0.8em 0;
+}
+/* Ensure prose text inherits theme colors */
+.chat-bubble .prose {
+  color: var(--color-text);
+}
+.chat-bubble .prose h1,
+.chat-bubble .prose h2,
+.chat-bubble .prose h3,
+.chat-bubble .prose h4 {
+  color: var(--color-text);
+}
