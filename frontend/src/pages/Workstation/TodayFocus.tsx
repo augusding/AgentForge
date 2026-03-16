@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { fetchFocusItems } from '../../api/workstation'
 import type { FocusItem } from '../../types/workstation'
+import { trackFocusClick } from '../../utils/signalTracker'
 import FeatureTip from './FeatureTip'
 
 const URGENCY_STYLES: Record<string, { dot: string; bg: string; border: string }> = {
@@ -39,6 +40,7 @@ export default function TodayFocus() {
 
   const handleAction = (item: FocusItem, action: string) => {
     if (action === 'ai_assist' || action === 'ai_prepare') {
+      trackFocusClick(item.id, action)
       navigate('/chat', { state: { prefillPrompt: `帮我处理：${item.title}` } })
     }
   }

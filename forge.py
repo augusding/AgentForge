@@ -1876,6 +1876,39 @@ def serve_cmd(
                 engine._api_channel._insight_engine = _insight_engine
                 engine._api_channel._wf_event_emitter = _wf_event_emitter
 
+                # V7.5: 后台定时凝练用户行为模式（越用越聪明）
+                async def _pattern_condensation_loop():
+                    """每小时凝练一次活跃用户的行为模式。"""
+                    await asyncio.sleep(60)  # 启动后 1 分钟开始
+                    while True:
+                        try:
+                            users = await engine._memory_store.get_active_users_today()
+                            for u in users:
+                                uid = u.get("user_id", "")
+                                pid = u.get("position_id", "")
+                                if uid:
+                                    result = await _pattern_engine.condense_patterns(uid, pid)
+                                    if result.get("new", 0) > 0 or result.get("updated", 0) > 0:
+                                        logger.info("模式凝练: user=%s new=%d updated=%d decayed=%d",
+                                                     uid, result["new"], result["updated"], result.get("decayed", 0))
+                        except Exception as e:
+                            logger.debug("模式凝练异常: %s", e)
+
+                        # V22: Skill 智能涌现（LLM 蒸馏）
+                        try:
+                            from core.skill_emergence import SkillEmergenceDetector
+                            _detector = SkillEmergenceDetector(engine._memory_store, engine._llm_client)
+                            new_skills = await _detector.detect_and_create(uid, pid)
+                            if new_skills:
+                                for ns in new_skills:
+                                    logger.info("Skill 智能涌现: user=%s skill=%s", uid, ns.get("display_name", ns.get("name", "")))
+                        except Exception as e:
+                            logger.debug("Skill 涌现检查异常: %s", e)
+
+                        await asyncio.sleep(3600)  # 每小时执行一次
+
+                asyncio.get_event_loop().create_task(_pattern_condensation_loop())
+
                 # 初始化统一触发器管理器 (替代 ScheduleManager + WebhookManager)
                 from core.workflow.trigger import TriggerManager
 

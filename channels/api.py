@@ -576,6 +576,18 @@ class APIChannel(BaseChannel):
         app.router.add_get("/api/v1/admin/skill-assignments", self._handle_admin_skill_assignments_query)
         app.router.add_get("/api/v1/admin/skill-stats", self._handle_admin_skill_stats)
 
+        # ── V22: Skill 市场路由 ──────────────────────────────
+        app.router.add_get("/api/v1/skills", self._handle_skill_list)
+        app.router.add_get("/api/v1/skills/my", self._handle_my_skills)
+        app.router.add_post("/api/v1/skills", self._handle_skill_create)
+        app.router.add_put("/api/v1/skills/{skill_id}", self._handle_skill_update)
+        app.router.add_post("/api/v1/skills/{skill_id}/submit", self._handle_skill_submit)
+        app.router.add_post("/api/v1/skills/{skill_id}/review", self._handle_skill_review)
+        app.router.add_post("/api/v1/skills/{skill_id}/suspend", self._handle_skill_suspend)
+        app.router.add_post("/api/v1/skills/{skill_id}/assign", self._handle_skill_assign_position)
+        app.router.add_get("/api/v1/skills/{skill_id}/audits", self._handle_skill_audit_list)
+        app.router.add_post("/api/v1/skills/extract", self._handle_skill_extract)
+
         # ── V12: 行业管理路由 (admin-only) ──────────────────
         app.router.add_get("/api/v1/industries", self._handle_industries_public)
         app.router.add_get("/api/v1/admin/industries", self._handle_admin_industries)
@@ -2148,6 +2160,212 @@ class APIChannel(BaseChannel):
             except (json.JSONDecodeError, TypeError):
                 pack["custom_config"] = {}
         return pack
+
+    # ── V22: Skill 市场 API ─────────────────────────────
+
+    async def _handle_skill_list(self, request) -> Any:
+        """GET /api/v1/skills — 浏览 Skill 市场（所有 active Skill）"""
+        store = self._engine._memory_store
+        org_id = self._get_org_id(request)
+        position_id = request.rel_url.query.get("position_id", "")
+        status = request.rel_url.query.get("status", "active")
+        try:
+            packs = await store.list_skill_packs()
+            filtered = [p for p in packs if p.get("status", "active") == status]
+            if position_id:
+                filtered = [p for p in filtered
+                            if position_id in str(p.get("recommended_positions", ""))]
+            return self._json_response({"skills": filtered})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_my_skills(self, request) -> Any:
+        """GET /api/v1/skills/my — 我安装的 + 涌现的 Skill"""
+        user = request.get("user")
+        if not user:
+            return self._json_response({"error": "Unauthorized"}, status=401)
+        store = self._engine._memory_store
+        user_id = user.get("sub", "")
+        org_id = self._get_org_id(request)
+        # 获取用户岗位
+        pos = await store.get_user_position(user_id, org_id)
+        position_id = pos["position_id"] if pos else ""
+        if not position_id:
+            return self._json_response({"skills": []})
+        try:
+            skills = await store.get_skills_for_position(position_id, org_id)
+            return self._json_response({"skills": skills})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_skill_create(self, request) -> Any:
+        """POST /api/v1/skills — 创建 Skill（状态为 draft）"""
+        user = request.get("user")
+        if not user:
+            return self._json_response({"error": "Unauthorized"}, status=401)
+        body = await request.json()
+        store = self._engine._memory_store
+        import uuid as _uuid
+        skill_id = body.get("id") or f"sk_{_uuid.uuid4().hex[:10]}"
+        body.setdefault("status", "draft")
+        body.setdefault("author_id", user.get("sub", ""))
+        body.setdefault("source", "user_created")
+        try:
+            ok = await store.create_skill_pack(skill_id, body)
+            if ok:
+                await store.add_skill_audit(skill_id, "created", user.get("sub", ""))
+                return self._json_response({"ok": True, "id": skill_id})
+            return self._json_response({"error": "创建失败"}, status=400)
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_skill_update(self, request) -> Any:
+        """PUT /api/v1/skills/{skill_id} — 更新 Skill（仅 draft 状态可编辑）"""
+        user = request.get("user")
+        if not user:
+            return self._json_response({"error": "Unauthorized"}, status=401)
+        skill_id = request.match_info["skill_id"]
+        body = await request.json()
+        store = self._engine._memory_store
+        try:
+            existing = await store.get_skill_pack(skill_id)
+            if not existing:
+                return self._json_response({"error": "Skill 不存在"}, status=404)
+            if existing.get("status") not in ("draft", "rejected") and user.get("role") != "admin":
+                return self._json_response({"error": "仅 draft/rejected 状态可编辑"}, status=403)
+            await store.update_skill_pack(skill_id, body)
+            await store.add_skill_audit(skill_id, "updated", user.get("sub", ""))
+            return self._json_response({"ok": True})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_skill_submit(self, request) -> Any:
+        """POST /api/v1/skills/{skill_id}/submit — 提交审核（自动安全扫描）"""
+        user = request.get("user")
+        if not user:
+            return self._json_response({"error": "Unauthorized"}, status=401)
+        skill_id = request.match_info["skill_id"]
+        store = self._engine._memory_store
+        try:
+            existing = await store.get_skill_pack(skill_id)
+            if not existing:
+                return self._json_response({"error": "Skill 不存在"}, status=404)
+            # 安全扫描
+            from core.skill_validator import SkillValidator
+            validator = SkillValidator()
+            is_safe, violations = validator.validate(existing)
+            if not is_safe:
+                await store.update_skill_pack(skill_id, {"status": "rejected", "review_notes": "; ".join(violations)})
+                await store.add_skill_audit(skill_id, "rejected", "system", f"自动扫描: {'; '.join(violations)}")
+                return self._json_response({"ok": False, "violations": violations, "status": "rejected"})
+            await store.update_skill_pack(skill_id, {"status": "review"})
+            await store.add_skill_audit(skill_id, "submitted", user.get("sub", ""))
+            return self._json_response({"ok": True, "status": "review"})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_skill_review(self, request) -> Any:
+        """POST /api/v1/skills/{skill_id}/review — 管理员审核"""
+        denied = self._require_admin(request)
+        if denied:
+            return denied
+        skill_id = request.match_info["skill_id"]
+        body = await request.json()
+        action = body.get("action", "")  # approve / reject
+        notes = body.get("notes", "")
+        store = self._engine._memory_store
+        user = request.get("user", {})
+        try:
+            if action == "approve":
+                await store.update_skill_pack(skill_id, {
+                    "status": "active",
+                    "reviewed_by": user.get("sub", ""),
+                    "review_notes": notes,
+                })
+                await store.add_skill_audit(skill_id, "approved", user.get("sub", ""), notes)
+            elif action == "reject":
+                await store.update_skill_pack(skill_id, {
+                    "status": "rejected",
+                    "reviewed_by": user.get("sub", ""),
+                    "review_notes": notes,
+                })
+                await store.add_skill_audit(skill_id, "rejected", user.get("sub", ""), notes)
+            else:
+                return self._json_response({"error": "action 必须是 approve 或 reject"}, status=400)
+            return self._json_response({"ok": True})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_skill_suspend(self, request) -> Any:
+        """POST /api/v1/skills/{skill_id}/suspend — 紧急冻结"""
+        denied = self._require_admin(request)
+        if denied:
+            return denied
+        skill_id = request.match_info["skill_id"]
+        store = self._engine._memory_store
+        user = request.get("user", {})
+        try:
+            await store.update_skill_pack(skill_id, {"status": "suspended"})
+            await store.add_skill_audit(skill_id, "suspended", user.get("sub", ""))
+            return self._json_response({"ok": True})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_skill_assign_position(self, request) -> Any:
+        """POST /api/v1/skills/{skill_id}/assign — 分配到岗位"""
+        denied = self._require_admin(request)
+        if denied:
+            return denied
+        skill_id = request.match_info["skill_id"]
+        body = await request.json()
+        position_id = body.get("position_id", "")
+        if not position_id:
+            return self._json_response({"error": "position_id 必填"}, status=400)
+        store = self._engine._memory_store
+        user = request.get("user", {})
+        import uuid as _uuid
+        try:
+            ok, msg = await store.create_skill_assignment(
+                assign_id=_uuid.uuid4().hex[:12],
+                skill_pack_id=skill_id,
+                target_type="position",
+                target_id=position_id,
+                assigned_by=user.get("sub", ""),
+            )
+            if ok:
+                await store.add_skill_audit(skill_id, "installed", user.get("sub", ""), f"position={position_id}")
+            return self._json_response({"ok": ok, "message": msg})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_skill_audit_list(self, request) -> Any:
+        """GET /api/v1/skills/{skill_id}/audits — 审计日志"""
+        skill_id = request.match_info["skill_id"]
+        store = self._engine._memory_store
+        try:
+            audits = await store.get_skill_audits(skill_id)
+            return self._json_response({"audits": audits})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_skill_extract(self, request) -> Any:
+        """POST /api/v1/skills/extract — LLM 从原始内容提取 Skill 定义"""
+        user = request.get("user")
+        if not user:
+            return self._json_response({"error": "Unauthorized"}, status=401)
+        body = await request.json()
+        content = body.get("content", "")
+        if not content.strip():
+            return self._json_response({"error": "content 不能为空"}, status=400)
+        try:
+            from core.skill_emergence import SkillEmergenceDetector
+            detector = SkillEmergenceDetector(self._engine._memory_store, self._engine._llm_client)
+            result = await detector.extract_from_content(content)
+            if result:
+                return self._json_response(result)
+            return self._json_response({"should_create": False, "reason": "无法从内容中提取技能"})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
 
     async def _handle_admin_skill_packs(self, request) -> Any:
         """GET /api/v1/admin/skill-packs — 获取所有技能包列表。"""
@@ -5170,6 +5388,23 @@ class APIChannel(BaseChannel):
                     )
             except Exception as e:
                 logger.warning("保存对话历史失败: %s", e)
+
+        # ── V7.5: 跨会话记忆（越用越聪明：记住重要对话摘要）──
+        if final_content.strip() and _tools_used and self._engine and self._engine._memory_store:
+            try:
+                _mem_summary = f"用户: {content[:80] if content else ''} -> AI 使用 {','.join(_tools_used[:5])} 完成"
+                await self._engine._memory_store.store(
+                    agent_id=final_agent_id or "_workstation",
+                    content=_mem_summary,
+                    type="long_term",
+                    importance=0.6,
+                    category="conversation_outcome",
+                    source="auto_conversation",
+                    importance_label="medium",
+                    org_id=stream_org_id,
+                )
+            except Exception:
+                pass
 
         # ── V21: 保存用量分析 ──
         user = request.get("user", {})

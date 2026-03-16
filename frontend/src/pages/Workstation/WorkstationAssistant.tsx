@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import FeatureTip from './FeatureTip'
+import { trackInsightAction, trackAdoption } from '../../utils/signalTracker'
 import {
   fetchPatterns, deletePattern,
   fetchRecentOutcomes, fetchRisks, fetchInsights,
@@ -319,7 +320,7 @@ export default function WorkstationAssistant({ positionName }: Props) {
                       {section.id === 'efficiency' && (
                         <EfficiencyContent
                           insights={visibleInsights}
-                          onDismissInsight={(idx) => setDismissedInsights(prev => new Set(prev).add(idx))}
+                          onDismissInsight={(idx) => { setDismissedInsights(prev => new Set(prev).add(idx)); trackInsightAction(`insight_${idx}`, 'dismiss') }}
                           patterns={patterns}
                           patternTotal={patternTotal}
                           onDeletePattern={handleDeletePattern}
@@ -392,7 +393,7 @@ function DecisionsContent({
           )}
           <div className="flex items-center gap-1.5 mt-2">
             <button
-              onClick={() => onResolve(approval.id, 'approve')}
+              onClick={() => { onResolve(approval.id, 'approve'); trackAdoption('approval', approval.id) }}
               className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded-md bg-success/10 text-success border border-success/20 hover:bg-success/20 transition-colors"
             >
               <ThumbsUp size={10} /> 批准

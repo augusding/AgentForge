@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { User, Cpu, Radio, Shield, Users, FileText, Download, Briefcase } from 'lucide-react'
+import { User, Cpu, Radio, Shield, Users, FileText, Download, Briefcase, Sparkles, Info } from 'lucide-react'
 import PageHeader from '../../components/PageHeader'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import { useConfigStore } from '../../stores/useConfigStore'
@@ -13,27 +13,33 @@ import UserManagement from './UserManagement'
 import AuditLog from './AuditLog'
 import DataExport from './DataExport'
 import PositionManagement from './PositionManagement'
+import SkillMarket from './SkillMarket'
+import AboutSystem from './AboutSystem'
 
 const BASE_TABS = [
   { id: 'profile', label: '行业模板', icon: User, path: '/settings/profile', adminOnly: false, superadminOnly: true },
   { id: 'positions', label: '岗位管理', icon: Briefcase, path: '/settings/positions', adminOnly: true, superadminOnly: false },
+  { id: 'skills', label: 'Skill 市场', icon: Sparkles, path: '/settings/skills', adminOnly: false, superadminOnly: false },
   { id: 'llm', label: 'LLM 配置', icon: Cpu, path: '/settings/llm', adminOnly: false, superadminOnly: false },
   { id: 'channels', label: '通道管理', icon: Radio, path: '/settings/channels', adminOnly: false, superadminOnly: false },
   { id: 'guardrails', label: '安全护栏', icon: Shield, path: '/settings/guardrails', adminOnly: false, superadminOnly: false },
   { id: 'users', label: '用户管理', icon: Users, path: '/settings/users', adminOnly: true, superadminOnly: false },
   { id: 'audit', label: '操作日志', icon: FileText, path: '/settings/audit', adminOnly: true, superadminOnly: false },
   { id: 'export', label: '数据导出', icon: Download, path: '/settings/export', adminOnly: true, superadminOnly: false },
+  { id: 'about', label: '关于系统', icon: Info, path: '/settings/about', adminOnly: false, superadminOnly: false },
 ]
 
 const TAB_COMPONENTS: Record<string, React.FC> = {
   profile: ProfileSettings,
   positions: PositionManagement,
+  skills: SkillMarket,
   llm: LLMSettings,
   channels: ChannelSettings,
   guardrails: GuardrailSettings,
   users: UserManagement,
   audit: AuditLog,
   export: DataExport,
+  about: AboutSystem,
 }
 
 export default function SettingsPage() {

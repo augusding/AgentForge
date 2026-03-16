@@ -68,6 +68,10 @@ class PositionTemplate:
     dashboard_metrics: list[PositionMetric] = field(default_factory=list)
     knowledge_scope: list[str] = field(default_factory=list)
 
+    # ── V22: Skill 配置 ──
+    default_skills: list[str] = field(default_factory=list)
+    skills_enabled: bool = True
+
     def to_dict(self) -> dict:
         """序列化为 YAML 兼容的 dict（inverse of _parse_position）"""
         data: dict[str, Any] = {
@@ -116,6 +120,8 @@ class PositionTemplate:
             }
         if self.knowledge_scope:
             data["knowledge_scope"] = self.knowledge_scope
+        if self.default_skills:
+            data["default_skills"] = self.default_skills
 
         return data
 
@@ -143,6 +149,8 @@ class PositionTemplate:
                 for m in self.dashboard_metrics
             ],
             "knowledge_scope": self.knowledge_scope,
+            "default_skills": self.default_skills,
+            "skills_enabled": self.skills_enabled,
         }
 
     @property
@@ -239,6 +247,8 @@ class WorkstationEngine:
             tools=data.get("tools", []),
             dashboard_metrics=metrics,
             knowledge_scope=data.get("knowledge_scope", []),
+            default_skills=data.get("default_skills", []),
+            skills_enabled=data.get("skills_enabled", True),
         )
 
     def get_position(self, industry: str, position_id: str) -> PositionTemplate | None:

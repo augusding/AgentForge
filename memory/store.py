@@ -1075,6 +1075,155 @@ class MemoryStore:
 
         logger.info("V19 迁移完成: 用户学习 & 工位事件表")
 
+        # ── V22: Skill 市场扩展 ──
+        _v22_columns = {
+            "trigger_patterns": "TEXT DEFAULT '[]'",
+            "guidance": "TEXT DEFAULT ''",
+            "tools_required": "TEXT DEFAULT '[]'",
+            "recommended_positions": "TEXT DEFAULT '[]'",
+            "status": "TEXT DEFAULT 'active'",
+            "author_id": "TEXT DEFAULT ''",
+            "reviewed_by": "TEXT DEFAULT ''",
+            "reviewed_at": "TEXT DEFAULT ''",
+            "review_notes": "TEXT DEFAULT ''",
+            "security_level": "TEXT DEFAULT 'standard'",
+            "source": "TEXT DEFAULT 'preset'",
+            "version": "TEXT DEFAULT '1.0.0'",
+            "used_count": "INTEGER DEFAULT 0",
+            "avg_satisfaction": "REAL DEFAULT 0",
+            "org_id": "TEXT DEFAULT ''",
+            "display_name": "TEXT DEFAULT ''",
+        }
+        cursor = await db.execute("PRAGMA table_info(skill_packs)")
+        existing_cols = {row[1] for row in await cursor.fetchall()}
+        for col, col_def in _v22_columns.items():
+            if col not in existing_cols:
+                await db.execute(f"ALTER TABLE skill_packs ADD COLUMN {col} {col_def}")
+
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS skill_audit_logs (
+                id TEXT PRIMARY KEY,
+                skill_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                actor_id TEXT NOT NULL,
+                detail TEXT DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+        """)
+        await db.execute("CREATE INDEX IF NOT EXISTS idx_skill_audit_skill ON skill_audit_logs(skill_id, created_at DESC)")
+
+        # V22: Seed 项目经理预制 Skill
+        _v22_skills = [
+            {
+                "id": "sk_weekly_report", "name": "weekly-report", "display_name": "项目周报生成",
+                "description": "根据本周工作数据自动生成结构化周报",
+                "category": "报告", "icon": "FileText", "color": "#3B82F6",
+                "trigger_patterns": '["周报","weekly report","本周总结","工作汇报"]',
+                "guidance": "生成周报时按以下策略执行:\\n1. 用 search_knowledge 查找周报模板和历史周报参考\\n2. 用 datetime 获取本周日期范围\\n3. 内容必须包含: 本周完成、下周计划、风险与阻塞、需要协调事项\\n4. 用 excel_processor 或 word_processor 生成文件\\n5. 格式简洁专业，数据用表格呈现",
+                "tools_required": '["search_knowledge","datetime","excel_processor","word_processor"]',
+                "recommended_positions": '["project-manager","product-ops"]',
+                "status": "active", "source": "preset", "is_system": 1, "security_level": "safe",
+            },
+            {
+                "id": "sk_risk_assessment", "name": "risk-assessment", "display_name": "风险评估分析",
+                "description": "多维度评估项目风险并给出应对建议",
+                "category": "分析", "icon": "ShieldAlert", "color": "#EF4444",
+                "trigger_patterns": '["风险评估","风险分析","risk assessment","项目风险"]',
+                "guidance": "风险评估时按以下策略执行:\\n1. 从 search_knowledge 查找风险评估框架和历史案例\\n2. 评估维度: 交付风险、技术风险、资源风险、外部依赖风险\\n3. 每个风险标注: 严重程度(高/中/低)、发生概率、影响范围\\n4. 给出具体的应对措施和责任人建议\\n5. 输出结构化报告",
+                "tools_required": '["search_knowledge","data_analysis"]',
+                "recommended_positions": '["project-manager","strategy-pm"]',
+                "status": "active", "source": "preset", "is_system": 1, "security_level": "safe",
+            },
+            {
+                "id": "sk_meeting_notes", "name": "meeting-notes", "display_name": "会议纪要整理",
+                "description": "提取会议要点、决议和行动项",
+                "category": "文档", "icon": "BookOpen", "color": "#10B981",
+                "trigger_patterns": '["会议纪要","meeting notes","会议总结","会议记录"]',
+                "guidance": "整理会议纪要时按以下策略执行:\\n1. 提取结构: 会议主题、参会人、时间、议题\\n2. 每个议题记录: 讨论要点、结论/决议、行动项\\n3. 行动项格式: 内容 + 负责人 + 截止日期\\n4. 用 word_processor 生成正式文档\\n5. 语言简洁客观，避免主观评价",
+                "tools_required": '["search_knowledge","word_processor","datetime"]',
+                "recommended_positions": '["project-manager","product-ops","platform-pm"]',
+                "status": "active", "source": "preset", "is_system": 1, "security_level": "safe",
+            },
+            {
+                "id": "sk_task_breakdown", "name": "task-breakdown", "display_name": "任务拆解排期",
+                "description": "将目标拆解为可执行任务并排定优先级",
+                "category": "规划", "icon": "ListChecks", "color": "#8B5CF6",
+                "trigger_patterns": '["任务拆解","拆解任务","task breakdown","排期","工作拆解"]',
+                "guidance": "任务拆解时按以下策略执行:\\n1. 明确目标和交付物\\n2. 用 WBS 方法拆解为可执行子任务(每个任务 1-3 天工作量)\\n3. 标注: 优先级、预估工时、前置依赖、负责人建议\\n4. 用 datetime 获取当前日期计算排期\\n5. 用 excel_processor 生成甘特图式排期表",
+                "tools_required": '["datetime","excel_processor","search_knowledge"]',
+                "recommended_positions": '["project-manager","platform-pm"]',
+                "status": "active", "source": "preset", "is_system": 1, "security_level": "safe",
+            },
+            {
+                "id": "sk_competitive_analysis", "name": "competitive-analysis", "display_name": "竞品分析报告",
+                "description": "多维度竞品对比分析，生成结构化报告",
+                "category": "分析", "icon": "BarChart3", "color": "#F59E0B",
+                "trigger_patterns": '["竞品分析","竞品对比","competitor","竞争分析"]',
+                "guidance": "竞品分析时按以下策略执行:\\n1. 用 search_knowledge 查找已有竞品资料和分析框架\\n2. 分析维度: 产品功能、定价策略、市场定位、用户评价、技术架构\\n3. 用对比矩阵呈现差异(表格形式)\\n4. 总结: 竞品优势、我方差异化、可借鉴点、威胁点\\n5. 用 excel_processor 生成报告，按维度分 sheet",
+                "tools_required": '["search_knowledge","data_analysis","excel_processor"]',
+                "recommended_positions": '["product-ops","strategy-pm","traffic-pm"]',
+                "status": "active", "source": "preset", "is_system": 1, "security_level": "safe",
+            },
+        ]
+        for sk in _v22_skills:
+            try:
+                existing = await db.execute("SELECT id FROM skill_packs WHERE id = ?", (sk["id"],))
+                if not await existing.fetchone():
+                    cols = ", ".join(sk.keys())
+                    placeholders = ", ".join(["?"] * len(sk))
+                    await db.execute(f"INSERT INTO skill_packs ({cols}) VALUES ({placeholders})", tuple(sk.values()))
+            except Exception:
+                pass
+
+        # V22: Backfill old V12 skill seeds with guidance + triggers
+        _v22_backfill = {
+            "sp_data_analysis": {
+                "display_name": "高级数据分析",
+                "trigger_patterns": '["数据分析","数据挖掘","预测分析","报表生成"]',
+                "guidance": "数据分析时按以下策略执行:\\n1. 明确分析目标和关键指标\\n2. 用 data_analysis 工具进行多维度分析\\n3. 用 excel_processor 生成可视化报表\\n4. 总结关键发现和行动建议",
+                "tools_required": '["data_analysis","excel_processor","csv_processor"]',
+                "recommended_positions": '["bigdata-engineer","strategy-pm","product-ops"]',
+            },
+            "sp_smart_cs": {
+                "display_name": "智能客服增强",
+                "trigger_patterns": '["客服","客户服务","工单","用户反馈"]',
+                "guidance": "处理客服相关任务时:\\n1. 分析用户反馈的情感倾向和紧急程度\\n2. 分类归纳高频问题\\n3. 生成标准回复模板\\n4. 对重复问题建议自动化处理",
+                "tools_required": '["text_processor","search_knowledge"]',
+                "recommended_positions": '["customer-ops","product-ops"]',
+            },
+            "sp_marketing": {
+                "display_name": "营销自动化",
+                "trigger_patterns": '["营销","推广","投放","A/B测试","用户增长"]',
+                "guidance": "营销分析时:\\n1. 明确目标用户和投放渠道\\n2. 设计 A/B 测试方案（对照组/实验组/指标/置信度）\\n3. 用 data_analysis 分析投放效果\\n4. 输出优化建议和预算分配方案",
+                "tools_required": '["data_analysis","web_search","excel_processor"]',
+                "recommended_positions": '["traffic-ops","traffic-pm","product-ops"]',
+            },
+            "sp_security": {
+                "display_name": "安全合规套件",
+                "trigger_patterns": '["安全","合规","审计","脱敏","隐私"]',
+                "guidance": "安全合规检查时:\\n1. 识别数据中的敏感信息（PII、密钥、凭证）\\n2. 建议脱敏策略\\n3. 检查操作日志中的异常行为\\n4. 输出合规检查报告",
+                "tools_required": '["search_knowledge","data_analysis"]',
+                "recommended_positions": '["devops-engineer","backend-engineer"]',
+            },
+            "sp_custom_agent": {
+                "display_name": "自定义 Agent",
+                "trigger_patterns": '["创建Agent","自定义角色","Agent配置"]',
+                "guidance": "创建自定义 Agent 时:\\n1. 明确 Agent 的角色和职责范围\\n2. 定义可用的工具和知识范围\\n3. 设置行为准则和输出格式\\n4. 配置安全边界和审批规则",
+                "tools_required": '["search_knowledge"]',
+                "recommended_positions": '[]',
+            },
+        }
+        for sp_id, updates in _v22_backfill.items():
+            try:
+                fields = ", ".join(f"{k} = ?" for k in updates.keys())
+                values = list(updates.values()) + [sp_id]
+                await db.execute(f"UPDATE skill_packs SET {fields} WHERE id = ?", values)
+            except Exception:
+                pass
+
+        await db.commit()
+        logger.info("V22 迁移完成: Skill 市场扩展")
+
     # ── 工位数据操作 ───────────────────────────────────────
 
     async def get_user_position(self, user_id: str, org_id: str = "") -> dict | None:
@@ -1095,6 +1244,26 @@ class MemoryStore:
                 "custom_preferences": json.loads(row[2] or "{}"),
                 "assigned_at": row[3],
             }
+
+    async def get_active_users_today(self) -> list[dict]:
+        """获取今天有活动的用户列表（用于定时模式凝练）。"""
+        await self.init()
+        async with self._connect() as db:
+            cursor = await db.execute(
+                "SELECT DISTINCT up.user_id, up.position_id "
+                "FROM user_positions up "
+                "WHERE EXISTS ("
+                "  SELECT 1 FROM workstation_events we "
+                "  WHERE we.user_id = up.user_id "
+                "  AND we.created_at >= datetime('now', '-1 day')"
+                ") OR EXISTS ("
+                "  SELECT 1 FROM conversation_messages cm "
+                "  WHERE cm.user_id = up.user_id "
+                "  AND cm.created_at >= datetime('now', '-1 day')"
+                ")"
+            )
+            rows = await cursor.fetchall()
+            return [{"user_id": r[0], "position_id": r[1]} for r in rows]
 
     async def set_user_position(
         self, user_id: str, position_id: str, industry: str, org_id: str = ""
@@ -2825,23 +2994,52 @@ class MemoryStore:
             return dict(row) if row else None
 
     async def create_skill_pack(self, pack_id: str, data: dict) -> bool:
-        """创建技能包。data 包含 name, description, category, tier, icon, color, required_tools, capabilities, knowledge_template, target_industries"""
+        """创建技能包（V22: 支持全部字段）。"""
         await self.init()
         async with self._connect() as db:
             try:
-                await db.execute(
-                    "INSERT INTO skill_packs (id, name, description, category, tier, icon, color, "
-                    "required_tools, capabilities, knowledge_template, target_industries) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (pack_id, data.get("name", ""), data.get("description", ""),
-                     data.get("category", "general"), data.get("tier", "free"),
-                     data.get("icon", "Sparkles"), data.get("color", "#4ECDC4"),
-                     data.get("required_tools", "[]"), data.get("capabilities", "[]"),
-                     data.get("knowledge_template", ""), data.get("target_industries", "[]"))
-                )
+                fields = [
+                    "id", "name", "description", "category", "tier", "icon", "color",
+                    "required_tools", "capabilities", "knowledge_template", "target_industries",
+                    "display_name", "guidance", "trigger_patterns", "tools_required",
+                    "recommended_positions", "status", "source", "author_id",
+                    "reviewed_by", "reviewed_at", "review_notes", "security_level",
+                    "version", "org_id",
+                ]
+                values = [
+                    pack_id,
+                    data.get("name", ""),
+                    data.get("description", ""),
+                    data.get("category", "general"),
+                    data.get("tier", "free"),
+                    data.get("icon", "Sparkles"),
+                    data.get("color", "#4ECDC4"),
+                    data.get("required_tools", "[]"),
+                    data.get("capabilities", "[]"),
+                    data.get("knowledge_template", ""),
+                    data.get("target_industries", "[]"),
+                    data.get("display_name", data.get("name", "")),
+                    data.get("guidance", ""),
+                    data.get("trigger_patterns", "[]"),
+                    data.get("tools_required", data.get("required_tools", "[]")),
+                    data.get("recommended_positions", "[]"),
+                    data.get("status", "draft"),
+                    data.get("source", "user_created"),
+                    data.get("author_id", ""),
+                    data.get("reviewed_by", ""),
+                    data.get("reviewed_at", ""),
+                    data.get("review_notes", ""),
+                    data.get("security_level", "standard"),
+                    data.get("version", "1.0.0"),
+                    data.get("org_id", ""),
+                ]
+                placeholders = ", ".join(["?"] * len(fields))
+                cols = ", ".join(fields)
+                await db.execute(f"INSERT INTO skill_packs ({cols}) VALUES ({placeholders})", values)
                 await db.commit()
                 return True
-            except Exception:
+            except Exception as e:
+                logger.warning("create_skill_pack 失败: %s", e)
                 return False
 
     async def update_skill_pack(self, pack_id: str, data: dict) -> bool:
@@ -2849,7 +3047,11 @@ class MemoryStore:
         await self.init()
         allowed = {"name", "description", "category", "tier", "icon", "color",
                    "required_tools", "capabilities", "knowledge_template",
-                   "target_industries", "enabled"}
+                   "target_industries", "enabled",
+                   "display_name", "guidance", "trigger_patterns", "tools_required",
+                   "recommended_positions", "status", "source", "author_id",
+                   "reviewed_by", "reviewed_at", "review_notes", "security_level",
+                   "version", "org_id", "used_count", "avg_satisfaction"}
         fields, values = [], []
         for key in allowed:
             if key in data:
@@ -2974,6 +3176,69 @@ class MemoryStore:
                 "assignments_by_type": by_type,
                 "assignments_by_pack": by_pack,
             }
+
+    # ── V22: Skill 市场扩展方法 ────────────────────────────────
+
+    async def get_skills_for_position(self, position_id: str, org_id: str = "") -> list[dict]:
+        """获取岗位可用的所有 Skill（预制 + 已安装），仅 active 状态。"""
+        await self.init()
+        async with self._connect() as db:
+            db.row_factory = aiosqlite.Row
+            # 1. 通过 skill_assignments 分配到该岗位的
+            assigned = await (await db.execute(
+                """SELECT sp.* FROM skill_packs sp
+                   JOIN skill_assignments sa ON sp.id = sa.skill_pack_id
+                   WHERE sa.target_type = 'position' AND sa.target_id = ?
+                   AND sa.enabled = 1 AND sp.status = 'active'""",
+                (position_id,),
+            )).fetchall()
+            # 2. 推荐给该岗位的系统 Skill
+            recommended = await (await db.execute(
+                """SELECT * FROM skill_packs
+                   WHERE status = 'active' AND is_system = 1
+                   AND recommended_positions LIKE ?""",
+                (f'%"{position_id}"%',),
+            )).fetchall()
+            # 合并去重
+            seen = set()
+            result = []
+            for row in list(assigned) + list(recommended):
+                d = dict(row)
+                if d["id"] not in seen:
+                    seen.add(d["id"])
+                    result.append(d)
+            return result
+
+    async def add_skill_audit(self, skill_id: str, action: str, actor_id: str, detail: str = "") -> None:
+        """记录 Skill 审计日志。"""
+        await self.init()
+        async with self._connect() as db:
+            await db.execute(
+                "INSERT INTO skill_audit_logs (id, skill_id, action, actor_id, detail) VALUES (?, ?, ?, ?, ?)",
+                (uuid.uuid4().hex[:12], skill_id, action, actor_id, detail),
+            )
+            await db.commit()
+
+    async def get_skill_audits(self, skill_id: str, limit: int = 20) -> list[dict]:
+        """获取 Skill 审计日志。"""
+        await self.init()
+        async with self._connect() as db:
+            db.row_factory = aiosqlite.Row
+            rows = await (await db.execute(
+                "SELECT * FROM skill_audit_logs WHERE skill_id = ? ORDER BY created_at DESC LIMIT ?",
+                (skill_id, limit),
+            )).fetchall()
+            return [dict(r) for r in rows]
+
+    async def increment_skill_usage(self, skill_id: str) -> None:
+        """递增 Skill 使用次数。"""
+        await self.init()
+        async with self._connect() as db:
+            await db.execute(
+                "UPDATE skill_packs SET used_count = used_count + 1, updated_at = datetime('now') WHERE id = ?",
+                (skill_id,),
+            )
+            await db.commit()
 
     # ── V14: 组织管理 ──────────────────────────────────────────
 

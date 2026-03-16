@@ -369,6 +369,20 @@ class ForgeEngine:
                     registry.register(tool_def, handler)
                 logger.info("工位管理工具: %d 个已注册 (position=%s)",
                             len(WORKSTATION_TOOLS), caps.position_id)
+
+            # V22: 注册 save_as_skill 工具
+            if not registry.exact_match("save_as_skill"):
+                try:
+                    from tools.builtin import save_as_skill as _sas_mod
+                    _sas_mod.set_context(
+                        memory_store=self._memory_store,
+                        llm_client=self._llm_client,
+                        user_id=user_id,
+                        position_id=caps.position_id,
+                    )
+                    registry.register(_sas_mod.tool_def, _sas_mod.handler)
+                except Exception as e:
+                    logger.debug("save_as_skill 注册跳过: %s", e)
         elif not caps.position_id:
             for name in ("manage_schedule", "manage_priority",
                          "manage_followup", "manage_work_item",
@@ -872,9 +886,38 @@ class ForgeEngine:
                                 msg.user_id or "", pos_template.position_id, org_id, wf_id,
                             )
 
+                        # V7.5: 记录意图映射（越用越聪明：学习用户表达→工作流的映射）
+                        if self._learned_store and intent_result.matched_workflow and intent_result.confidence > 0.7:
+                            try:
+                                await self._learned_store.record_mapping(
+                                    user_id=msg.user_id or "",
+                                    position_id=pos_template.position_id,
+                                    pattern_key=msg.content[:100] if msg.content else "",
+                                    mapped_workflow_id=intent_result.matched_workflow.id,
+                                    org_id=org_id,
+                                )
+                            except Exception:
+                                pass
+
             except Exception as e:
                 logger.warning("V7.2 意图路由跳过: %s", e)
                 intent_result = None
+
+        # ── V22: Skill 匹配 ──
+        matched_skills: list = []
+        if pos_template and getattr(pos_template, 'skills_enabled', True):
+            try:
+                from core.skill_matcher import SkillMatcher
+                _skill_matcher = SkillMatcher(self._memory_store)
+                matched_skills = await _skill_matcher.match(
+                    message=msg.content or "",
+                    position_id=pos_template.position_id,
+                    org_id=org_id,
+                )
+                if matched_skills:
+                    mission.context["matched_skills"] = matched_skills
+            except Exception as e:
+                logger.debug("V22 Skill 匹配跳过: %s", e)
 
         # ── V7.4: Grounding Guard — 纯 RAG 检索注入 ──
         # 职责：尝试 RAG 检索，有结果则注入 context。
@@ -961,12 +1004,30 @@ class ForgeEngine:
                     except Exception:
                         pass
 
+                    # V7.4: 活跃风险注入（让 Agent 感知当前高风险事项）
+                    active_risks: list = []
+                    try:
+                        from core.risk_engine import RiskInferenceEngine
+                        _risk_eng = RiskInferenceEngine(memory_store=self._memory_store)
+                        _risk_items = await _risk_eng.evaluate(
+                            position_id=pos_template.position_id,
+                            user_id=msg.user_id or "",
+                        )
+                        active_risks = [
+                            r.to_dict() for r in _risk_items
+                            if r.severity in ("critical", "high")
+                        ][:3]
+                    except Exception:
+                        pass
+
                     enriched_prompt = assembler.assemble(
                         intent_result=intent_result,
                         learned_prefs=learned_prefs,
                         rag_knowledge=rag_text,
                         onboarding_stage=ob_stage,
                         daily_context_summary=daily_summary,
+                        active_risks=active_risks,
+                        matched_skills=matched_skills,
                     )
                     position_agent_config.soul["essence"] = enriched_prompt
                 except Exception as e:
@@ -1034,6 +1095,18 @@ class ForgeEngine:
                 total_duration=elapsed,
                 content_summary=final_content[:200] if final_content else "",
             )
+
+            # V22: Skill 使用统计 + 审计
+            if matched_skills and final_content:
+                for _sk in matched_skills:
+                    try:
+                        await self._memory_store.increment_skill_usage(_sk["id"])
+                        await self._memory_store.add_skill_audit(
+                            _sk["id"], "executed", msg.user_id or "",
+                            f"score={_sk.get('score', 0):.1f}",
+                        )
+                    except Exception:
+                        pass
 
         else:
             # ── 仅按钮触发工作流时走 Planner ──

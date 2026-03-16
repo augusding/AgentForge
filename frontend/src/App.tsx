@@ -10,8 +10,7 @@ const Landing = lazy(() => import('./pages/Landing'))
 const Login = lazy(() => import('./pages/Login'))
 // Onboarding removed — new users go directly to /builder
 const Chat = lazy(() => import('./pages/Chat'))
-const Team = lazy(() => import('./pages/Team'))
-const AgentDetail = lazy(() => import('./pages/Team/AgentDetail'))
+// Team pages removed in V7 — routes redirect to /workstation
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Knowledge = lazy(() => import('./pages/Knowledge'))
 const Workflows = lazy(() => import('./pages/Workflows'))
@@ -22,8 +21,6 @@ const VisualEditor = lazy(() => import('./pages/Workflows/VisualEditor'))
 const Approvals = lazy(() => import('./pages/Approvals'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const Builder = lazy(() => import('./pages/Builder'))
-const Learning = lazy(() => import('./pages/Learning'))
-const Skills = lazy(() => import('./pages/Skills'))
 const Marketplace = lazy(() => import('./pages/Marketplace'))
 const Workstation = lazy(() => import('./pages/Workstation'))
 

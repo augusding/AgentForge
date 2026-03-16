@@ -46,6 +46,10 @@ def get_builtin_tools() -> list[tuple[ToolDefinition, Callable]]:
     # ── 浏览器自动化 (1) ──────────────────────────────
     from tools.builtin.browser_tool import tool_def as browser_def, handler as browser_handler
 
+    # ── 数据增强工具 (2) ──────────────────────────────
+    from tools.builtin.sql_query import tool_def as sql_def, handler as sql_handler
+    from tools.builtin.chart_generator import tool_def as chart_def, handler as chart_handler
+
     return [
         # 基础工具
         (calc_def, calc_handler),
@@ -74,4 +78,7 @@ def get_builtin_tools() -> list[tuple[ToolDefinition, Callable]]:
         (archive_def, archive_handler),
         # 浏览器自动化
         (browser_def, browser_handler),
+        # 数据增强
+        (sql_def, sql_handler),
+        (chart_def, chart_handler),
     ]

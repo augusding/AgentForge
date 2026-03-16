@@ -50,6 +50,8 @@ UNIVERSAL_TOOLS: frozenset[str] = frozenset([
     "http_request",         # HTTP 请求
     # 数据分析
     "data_analysis",        # 数据统计分析
+    "sql_query",            # SQL 数据库查询（只读）
+    "chart_generator",      # 图表生成（ECharts）
     # 文件管理
     "file_ops",             # 文件操作
     "archive_tool",         # 压缩/解压

@@ -645,10 +645,23 @@ class AgentRuntime:
                 if not tools:
                     tools = None
 
-            # 3. 检索记忆、接口、Skill Knowledge
+            # 3. 检索记忆、接口、Skill Knowledge、Playbook 经验
             memories = await self._retrieve_memories(mission)
             agent_interfaces = self._get_agent_interfaces()
             skill_knowledge = self._get_skill_knowledge(mission)
+
+            # 3.1 Playbook 经验回注
+            playbook_text = ""
+            try:
+                from memory.playbook import PersonalPlaybook
+                _pb_agent = mission.target_agent or self.config.agent_id or ""
+                _pb_db = str(self._engine.root_dir / "data" / "memories.db") if hasattr(self, '_engine') and self._engine else "data/memories.db"
+                _pb = PersonalPlaybook(_pb_agent, _pb_db)
+                _pb_rules = await _pb.get_active_rules()
+                if _pb_rules:
+                    playbook_text = _pb.format_for_context(_pb_rules)
+            except Exception:
+                pass
 
             # 3.5 PLAN_EXECUTE: 规划阶段（注入工具目录让规划更精准）
             plan_directive = ""
@@ -676,6 +689,7 @@ class AgentRuntime:
                 is_task_mode=is_tool_mode,
                 capability_notes=cap.notes,
                 rag_results=rag_results,
+                playbook_text=playbook_text,
                 # PLAN_EXECUTE 强制使用 Level 2 上下文
                 complexity_override="complex" if mode == ExecutionMode.PLAN_EXECUTE else None,
             )
@@ -912,6 +926,12 @@ class AgentRuntime:
         PLAN_EXECUTE 时先规划再执行，带错误恢复。
         FAST_CHAT 时保持纯流式输出。
         """
+        # V7.5: 暂存 mission context 供 _handle_tool_calls 中记录参数偏好
+        self._current_mission_context = {
+            "user_id": mission.context.get("user_id", ""),
+            "position_id": mission.context.get("position_id", ""),
+            "org_id": mission.context.get("org_id", ""),
+        }
         start_time = time.time()
         total_tokens = 0
         model_used = ""
@@ -941,10 +961,23 @@ class AgentRuntime:
                 if not tools:
                     tools = None
 
-            # 3. 检索记忆、接口、Skill Knowledge
+            # 3. 检索记忆、接口、Skill Knowledge、Playbook 经验
             memories = await self._retrieve_memories(mission)
             agent_interfaces = self._get_agent_interfaces()
             skill_knowledge = self._get_skill_knowledge(mission)
+
+            # 3.1 Playbook 经验回注
+            playbook_text = ""
+            try:
+                from memory.playbook import PersonalPlaybook
+                _pb_agent = mission.target_agent or self.config.agent_id or ""
+                _pb_db = str(self._engine.root_dir / "data" / "memories.db") if hasattr(self, '_engine') and self._engine else "data/memories.db"
+                _pb = PersonalPlaybook(_pb_agent, _pb_db)
+                _pb_rules = await _pb.get_active_rules()
+                if _pb_rules:
+                    playbook_text = _pb.format_for_context(_pb_rules)
+            except Exception:
+                pass
 
             # 3.5 PLAN_EXECUTE: 规划阶段（注入工具目录让规划更精准）
             plan_directive = ""
@@ -977,6 +1010,7 @@ class AgentRuntime:
                 is_task_mode=is_tool_mode,
                 capability_notes=cap.notes,
                 rag_results=rag_results,
+                playbook_text=playbook_text,
                 # PLAN_EXECUTE 强制使用 Level 2 上下文
                 complexity_override="complex" if mode == ExecutionMode.PLAN_EXECUTE else None,
             )
@@ -1491,7 +1525,29 @@ class AgentRuntime:
                 "name": name,
                 "tool_call_id": tool_call_id,
                 "result": result_str,
+                "params": params,
             })
+
+            # V7.5: 记录工具参数偏好（越用越聪明）
+            if tool_def and isinstance(params, dict):
+                try:
+                    _ls = getattr(self, '_engine', None)
+                    _ls = getattr(_ls, '_learned_store', None) if _ls else None
+                    if _ls and hasattr(_ls, 'record_param_preference'):
+                        _skip_keys = {"data", "content", "text", "raw_input", "query", "instruction", "prompt", "message"}
+                        _mission_ctx = getattr(self, '_current_mission_context', {})
+                        _uid = _mission_ctx.get("user_id", "")
+                        _pid = _mission_ctx.get("position_id", "")
+                        if _uid and _pid:
+                            for pk, pv in params.items():
+                                if pk not in _skip_keys and isinstance(pv, (str, int, float, bool)) and str(pv).strip():
+                                    await _ls.record_param_preference(
+                                        user_id=_uid, position_id=_pid,
+                                        param_key=f"{name}.{pk}", param_value=str(pv),
+                                    )
+                except Exception:
+                    pass
+
         return results
 
     # ── 记忆存储 ────────────────────────────────────────────

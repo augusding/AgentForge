@@ -36,6 +36,8 @@ class PromptAssembler:
         rag_knowledge: str = "",
         onboarding_stage: str = "proficient",
         daily_context_summary: str = "",
+        active_risks: list | None = None,
+        matched_skills: list | None = None,
         **kwargs: Any,  # 兼容旧调用方
     ) -> str:
         """
@@ -78,6 +80,14 @@ class PromptAssembler:
         # ── 6. 今日工位概况（让 LLM 知道用户当天状态） ──
         if daily_context_summary:
             parts.append(f"[今日工位概况]\n{daily_context_summary}")
+
+        # ── 7. 活跃风险（让 LLM 感知当前风险，主动提醒用户） ──
+        if active_risks:
+            parts.append(self._build_active_risks(active_risks))
+
+        # ── 8. 任务策略（Skill 匹配结果，教 LLM 最佳做法） ──
+        if matched_skills:
+            parts.append(self._build_skill_guidance(matched_skills))
 
         return "\n\n".join(p for p in parts if p)
 
@@ -158,3 +168,31 @@ class PromptAssembler:
             "- 如果用户意图不明确，给出具体选项而非追问\n"
             "- 语气友好但高效"
         )
+
+    def _build_active_risks(self, risks: list) -> str:
+        """活跃风险注入 — 让 LLM 在对话中主动提醒用户关注高风险事项"""
+        severity_map = {"critical": "严重", "high": "高", "medium": "中"}
+        lines = [
+            "[活跃风险]",
+            "以下是当前检测到的高优风险，请在回复中适当提醒用户关注:",
+        ]
+        for r in risks[:3]:
+            sev = severity_map.get(r.get("severity", ""), r.get("severity", ""))
+            lines.append(f"  - [{sev}] {r.get('title', '')}: {r.get('detail', '')}")
+            if r.get("suggested_action"):
+                lines.append(f"    建议: {r['suggested_action']}")
+        return "\n".join(lines)
+
+    def _build_skill_guidance(self, skills: list) -> str:
+        """Skill 策略注入 — 教 LLM 该类任务的最佳做法"""
+        lines = [
+            "[任务策略]",
+            "以下是针对当前任务匹配到的专业技能策略，请参考执行:",
+        ]
+        for s in skills[:2]:
+            name = s.get("display_name") or s.get("name", "")
+            guidance = s.get("guidance", "")
+            if guidance:
+                lines.append(f"\n--- {name} ---")
+                lines.append(guidance)
+        return "\n".join(lines)

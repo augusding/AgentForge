@@ -261,6 +261,25 @@ class LearnedPatternsStore:
                     prefs[row["pattern_key"]] = val.get("value")
                 except (json.JSONDecodeError, KeyError):
                     pass
+
+            # 合并 user_patterns 表中凝练出的偏好（PatternEngine 产出）
+            try:
+                cursor2 = await db.execute(
+                    """SELECT pattern_key, pattern_value FROM user_patterns
+                       WHERE user_id = ? AND position_id = ?
+                       AND pattern_type = 'default' AND confidence >= 0.6""",
+                    (user_id, position_id),
+                )
+                async for row2 in cursor2:
+                    key = row2["pattern_key"]
+                    if key not in prefs:  # learned_patterns 优先
+                        try:
+                            val2 = json.loads(row2["pattern_value"])
+                            prefs[key] = val2.get("value", val2) if isinstance(val2, dict) else val2
+                        except (json.JSONDecodeError, KeyError):
+                            pass
+            except Exception:
+                pass  # user_patterns 表可能不存在
         return prefs
 
     def _row_to_pattern(self, row: Any) -> dict:

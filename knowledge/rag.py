@@ -348,6 +348,15 @@ class KnowledgeBase:
                     ",".join(set(r.source for r in ranked)),
                 )
 
+            # V7.5: 记录知识使用热度（越用越聪明：常用知识自动提权）
+            if ranked and hasattr(self, '_memory_store') and self._memory_store:
+                try:
+                    for r in ranked[:top_k]:
+                        chunk_id = hashlib.md5(r.text[:200].encode()).hexdigest()[:12]
+                        await self._memory_store.record_knowledge_usage("", chunk_id)
+                except Exception:
+                    pass
+
             return [r.text for r in ranked]
 
         except Exception as e:

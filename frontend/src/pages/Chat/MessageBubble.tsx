@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { GitBranch, AlertCircle, RotateCw, Copy, Check, BookOpen, ChevronDown, ThumbsUp, ThumbsDown } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { sendSignal } from '../../api/analytics'
+import { trackAdoption, trackIgnored } from '../../utils/signalTracker'
 import AgentAvatar from '../../components/AgentAvatar'
 import MarkdownRenderer from '../../components/MarkdownRenderer'
 import StepCard from './StepCard'
@@ -173,7 +174,7 @@ function FeedbackButtons({ messageId }: { messageId: string }) {
   return (
     <span className="inline-flex items-center gap-0.5 ml-0.5">
       <button
-        onClick={() => setFeedback(messageId, 'up')}
+        onClick={() => { setFeedback(messageId, 'up'); trackAdoption('message', messageId) }}
         className={`p-1 rounded transition-all ${
           feedback === 'up'
             ? 'text-success opacity-100'
@@ -184,7 +185,7 @@ function FeedbackButtons({ messageId }: { messageId: string }) {
         <ThumbsUp size={13} fill={feedback === 'up' ? 'currentColor' : 'none'} />
       </button>
       <button
-        onClick={() => setFeedback(messageId, 'down')}
+        onClick={() => { setFeedback(messageId, 'down'); trackIgnored('message', messageId) }}
         className={`p-1 rounded transition-all ${
           feedback === 'down'
             ? 'text-danger opacity-100'
