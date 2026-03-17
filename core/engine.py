@@ -687,19 +687,18 @@ class ForgeEngine:
             return
 
         from core.agent import AgentRuntime
-        from core.router import MissionRouter
+        import uuid as _uuid
+        from core.models import Mission
 
-        router = MissionRouter(bundle)
-
+        # V23: 内联 Mission 创建（替代 MissionRouter）
         hint_id = (msg.metadata or {}).get("mission_id_hint")
-        mission = router.route(
-            msg.content,
-            force_agent=msg.agent_target,
-            mission_id=hint_id,
+        mission = Mission(
+            id=hint_id or _uuid.uuid4().hex[:12],
+            instruction=msg.content.strip(),
+            mode="plan",
+            target_agent=msg.agent_target or (bundle.default_agent if bundle else "assistant"),
         )
 
-        # V7.1: 能力门控架构 — 所有消息默认走 chat（AgentRuntime）
-        # 仅当工位页面按钮显式触发工作流时才走 plan（Planner）
         wf_name_stream = (msg.metadata or {}).get("workflow_name")
         if wf_name_stream:
             mission.mode = "plan"
@@ -747,8 +746,10 @@ class ForgeEngine:
         total_tokens = 0
         target_id = mission.target_agent or (bundle.default_agent if bundle else "assistant")
 
-        # ── V7: 岗位感知 — 当无指定 Agent 时用岗位模板构建 AgentConfig ──
+        # ── V23: 岗位加载 + 能力门控（合并，只加载一次） ──
         position_agent_config = None
+        pos_template = None
+        user_pos = None
         if not msg.agent_target and self._memory_store:
             try:
                 user_pos = await self._memory_store.get_user_position(
@@ -761,65 +762,21 @@ class ForgeEngine:
                         user_pos["industry"], user_pos["position_id"],
                     )
                     if pos_template and pos_template.effective_system_prompt:
-                        # V7.2: 动态 Prompt 组装
-                        dynamic_prompt = None
-                        try:
-                            from core.prompt_assembler import PromptAssembler
-                            assembler = PromptAssembler(pos_template)
-                            learned_prefs = {}
-                            ob_stage = "proficient"
-                            if self._learned_store:
-                                learned_prefs = await self._learned_store.get_param_preferences(
-                                    msg.user_id or "", pos_template.position_id, org_id,
-                                )
-                            if self._onboarding_mgr:
-                                ob_state = await self._onboarding_mgr.get_state(
-                                    msg.user_id or "", pos_template.position_id, org_id,
-                                )
-                                ob_stage = ob_state.get("stage", "proficient")
-                            dynamic_prompt = assembler.assemble(
-                                intent_result=None,  # 意图路由在后面执行，此处先传 None
-                                learned_prefs=learned_prefs,
-                                onboarding_stage=ob_stage,
-                            )
-                        except Exception as e:
-                            logger.debug("V7.2 动态 Prompt 组装跳过: %s", e)
-
-                        position_agent_config = ws.to_agent_config(pos_template, dynamic_prompt)
+                        # 先创建 AgentConfig（不带动态 prompt，后面统一组装）
+                        position_agent_config = ws.to_agent_config(pos_template, None)
                         target_id = position_agent_config.agent_id
-                        # V7: 传递岗位工具列表用于过滤
                         if pos_template.tools:
                             mission.context["position_tools"] = pos_template.tools
-                        # V7: 传递知识作用域用于 RAG 过滤
                         if pos_template.knowledge_scope:
                             mission.context["knowledge_scope"] = pos_template.knowledge_scope
                             mission.context["position_id"] = user_pos["position_id"]
-                        logger.info("V7 岗位上下文: user=%s position=%s tools=%s",
-                                    msg.user_id, user_pos["position_id"],
-                                    pos_template.tools[:5])
+                        logger.info("V23 岗位加载: user=%s position=%s",
+                                    msg.user_id, user_pos["position_id"])
             except Exception as e:
-                logger.debug("岗位上下文加载跳过: %s", e)
+                logger.debug("岗位加载跳过: %s", e)
 
-        # ── V7.1: 能力门控 — 按岗位信号动态注册工具 ──
         from core.capability_gate import gate_capabilities
-        pos_template = None
-        if not msg.agent_target and self._memory_store:
-            try:
-                user_pos = await self._memory_store.get_user_position(
-                    msg.user_id or "", org_id,
-                )
-                if user_pos:
-                    from core.workstation import WorkstationEngine
-                    ws = WorkstationEngine(self.root_dir / "profiles")
-                    pos_template = ws.get_position(
-                        user_pos["industry"], user_pos["position_id"],
-                    )
-            except Exception:
-                pass
-
         caps = gate_capabilities(msg, pos_template, org_id=org_id)
-
-        # 按能力门控注册动态工具（search_knowledge, list_workflows, 工位管理）
         self._register_capability_tools(caps, org_id, user_id=msg.user_id or "")
 
         # ── V7.2: 意图路由 — 在 LLM 之前识别意图并匹配工作流 ──
@@ -998,14 +955,8 @@ class ForgeEngine:
             learned_prefs = {}
 
         if mission.mode == "chat":
-            # ── V7.2: 重新组装 prompt（用并行预处理的结果） ──
-            should_reassemble = (
-                (intent_result and intent_result.has_route)
-                or (grounding_result and getattr(grounding_result, 'has_rag_results', False))
-                or matched_skills
-                or learned_prefs
-            )
-            if should_reassemble and position_agent_config and pos_template:
+            # ── V23: Prompt 统一组装（唯一一次，用并行预处理的全部结果） ──
+            if position_agent_config and pos_template:
                 try:
                     from core.prompt_assembler import PromptAssembler
                     assembler = PromptAssembler(pos_template)
@@ -1024,7 +975,7 @@ class ForgeEngine:
                     )
                     position_agent_config.soul["essence"] = enriched_prompt
                 except Exception as e:
-                    logger.debug("V7.2 Prompt 注入跳过: %s", e)
+                    logger.debug("V23 Prompt 组装跳过: %s", e)
 
             # ── V7.1: 统一走 AgentRuntime（LLM 自决策调用工具） ──
             agent_config = position_agent_config or (bundle.get_agent(target_id) if bundle else None)

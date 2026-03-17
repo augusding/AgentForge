@@ -203,11 +203,11 @@ class _ToolErrorTracker:
 # ── V6: 意图路由数据结构 ──────────────────────────────────
 
 class ExecutionMode(Enum):
-    """四模式执行路由。"""
-    FAST_CHAT = "fast_chat"        # 极短闲聊 → 纯流式，不传工具
-    TOOL_READY = "tool_ready"      # 默认 → 带工具调 LLM，LLM 自行决定用不用
-    PLAN_EXECUTE = "plan_execute"  # 复杂任务 → 先规划(1次LLM无工具)再执行(带工具+纠错)
-    PLAN_FIRST = "plan_first"      # 仅 squad/DAG 使用（保留，由 planner.py 触发）
+    """V23 三模式执行路由（FAST_CHAT 已由 Hook 接管）。"""
+    FAST_CHAT = "fast_chat"        # 保留枚举兼容，不再在 _decide_mode 中返回
+    TOOL_READY = "tool_ready"      # 默认 → 带工具调 LLM，Hook 决定是否传工具
+    PLAN_EXECUTE = "plan_execute"  # 复杂任务 → 先规划再执行
+    PLAN_FIRST = "plan_first"      # 仅 squad/DAG 使用（保留）
 
 
 @dataclass
@@ -369,33 +369,17 @@ class AgentRuntime:
     @staticmethod
     def _decide_mode(profile: ContentProfile, cap: CapabilityContext) -> ExecutionMode:
         """
-        四模式路由。
-
-        设计原则：宁可多给工具（让 LLM 判断），不可漏判任务。
-        FAST_CHAT 条件极窄 — 仅拦截无附件 + 极短 + 明确寒暄。
-        PLAN_EXECUTE — 多类型文档 / 长指令+文档 / 图片+文档 → 先规划再执行。
-        其余全部 → TOOL_READY，由 LLM 自行决定是否使用工具。
+        V23 简化路由：只区分 TOOL_READY 和 PLAN_EXECUTE。
+        工具门控完全由 Hook (ToolGateHook) 负责，不在此处判断。
         """
-        # 有附件 → 一定不是纯闲聊，检测复杂度
         if profile.is_multimodal:
-            # 多种文档类型（如 .xlsx + .pdf）→ 需要规划
             if profile.distinct_doc_types >= 2:
                 return ExecutionMode.PLAN_EXECUTE
-            # 长指令 + 文档 → 复杂加工任务
             if profile.has_documents and profile.text_length >= 200:
                 return ExecutionMode.PLAN_EXECUTE
-            # 图片 + 文档 → 可能是参照模板
             if profile.has_images and profile.has_documents:
                 return ExecutionMode.PLAN_EXECUTE
-            return ExecutionMode.TOOL_READY
 
-        # 极短文本 + 匹配寒暄
-        if profile.text_length < 10:
-            for p in AgentRuntime._GREETING_PATTERNS:
-                if p.search(profile.text):
-                    return ExecutionMode.FAST_CHAT
-
-        # 默认：工具就绪，让 LLM 自主判断
         return ExecutionMode.TOOL_READY
 
     # ── 推理预算辅助 ──────────────────────────────────────────
@@ -1111,6 +1095,7 @@ class AgentRuntime:
 
                 loop_count = 0
                 error_tracker = _ToolErrorTracker()
+                _emitted_files: set[str] = set()  # 去重已推送的文件卡片
                 while response.tool_calls and loop_count < MAX_TOOL_LOOPS:
                     loop_count += 1
 
@@ -1154,29 +1139,80 @@ class AgentRuntime:
                     # 错误追踪：连续失败时注入 rethink 指令
                     needs_rethink = error_tracker.record_results(tool_results)
 
-                    # 通知前端工具结果 + 文件检测
-                    _file_pattern = re.compile(r'data/outputs/([\w\-./]+\.\w+)')
+                    # 通知前端工具结果 + 文件检测（去重）
+                    # 匹配两种模式：1) data/outputs/xxx 或 data\outputs\xxx  2) 纯文件名 xxx.ext
+                    _file_pattern = re.compile(r'data[/\\]outputs[/\\]([\w\-./\\]+\.\w+)')
+                    _filename_pattern = re.compile(r'(?:^|[\s:：])([A-Za-z0-9_\u4e00-\u9fff][\w\u4e00-\u9fff\-. ]*\.(?:pdf|xlsx|xls|docx|doc|csv|pptx|png|jpg|txt))', re.MULTILINE)
+                    _outputs_dir = Path("data/outputs")
                     for tr in tool_results:
                         yield {
                             "event": "tool_result",
                             "tool": tr["name"],
                             "result": tr["result"][:500],
                         }
-                        # 扫描工具结果中的文件路径，生成文件卡片事件
-                        for match in _file_pattern.findall(tr["result"]):
-                            fpath = Path("data/outputs") / match
+                        _result_text = tr["result"]
+                        _found_files: list[str] = []
+
+                        # 模式1: 完整路径 data/outputs/xxx
+                        for match in _file_pattern.findall(_result_text):
+                            fname = match.replace("\\", "/").split("/")[-1]
+                            _found_files.append(fname)
+
+                        # 模式2: 纯文件名，检查是否存在于 data/outputs/
+                        for match in _filename_pattern.findall(_result_text):
+                            fname = match.strip()
+                            if fname not in _found_files and (_outputs_dir / fname).is_file():
+                                _found_files.append(fname)
+
+                        # 生成文件卡片
+                        for fname in _found_files:
+                            if fname in _emitted_files:
+                                continue
+                            fpath = _outputs_dir / fname
                             if fpath.is_file():
+                                _emitted_files.add(fname)
                                 yield {
                                     "event": "file_card",
-                                    "filename": fpath.name,
-                                    "url": f"/api/v1/files/download/{match}",
-                                    "preview_url": f"/api/v1/files/preview/{match}",
+                                    "filename": fname,
+                                    "url": f"/api/v1/files/download/{fname}",
+                                    "preview_url": f"/api/v1/files/preview/{fname}",
                                     "size": fpath.stat().st_size,
                                     "type": fpath.suffix.lstrip('.'),
                                 }
 
-                    # V23: Hook 拦截时中断工具循环
+                    # V23: Hook 拦截时中断工具循环，但先让 LLM 生成最终回复
                     if _hook_blocked:
+                        # 把已有的工具结果发给 LLM，不带 tools 参数，让它生成总结
+                        assistant_msg = {"role": "assistant", "content": content or ""}
+                        if response.tool_calls:
+                            assistant_msg["_tool_calls"] = response.tool_calls
+                        messages.append(assistant_msg)
+                        for tr in tool_results:
+                            messages.append({
+                                "role": "tool",
+                                "tool_call_id": tr["tool_call_id"],
+                                "name": tr["name"],
+                                "content": tr["result"],
+                            })
+                        messages.append({"role": "user", "content": "请根据以上工具执行结果，直接给出最终回复。"})
+                        try:
+                            final_resp = await self.llm.chat(
+                                model_alias=model_alias,
+                                system=system_prompt,
+                                messages=messages,
+                                temperature=self.config.llm.get("temperature", 0.7),
+                                max_tokens=mission.constraints.get("max_tokens", 4096),
+                                agent_id=self.config.agent_id,
+                                mission_id=mission.id,
+                            )
+                            total_tokens += final_resp.total_tokens
+                            if final_resp.content and final_resp.content.strip():
+                                content = final_resp.content
+                                for i in range(0, len(content), chunk_size):
+                                    yield {"event": "delta", "content": content[i:i + chunk_size]}
+                                collected_text += "\n\n" + content
+                        except Exception as _e:
+                            logger.warning("Hook 拦截后最终回复失败: %s", _e)
                         break
 
                     # 构建消息继续对话（包含工具调用信息以便 LLM 正确格式化）
