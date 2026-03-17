@@ -646,6 +646,10 @@ class APIChannel(BaseChannel):
         app.router.add_get("/api/v1/skills/suggestions", self._handle_skill_suggestions)
         app.router.add_post("/api/v1/skills/suggestions/{suggestion_id}", self._handle_skill_suggestion_resolve)
 
+        # ── V23: Playbook 经验规则管理 ──
+        app.router.add_get("/api/v1/playbook/rules", self._handle_playbook_list)
+        app.router.add_delete("/api/v1/playbook/rules/{rule_id}", self._handle_playbook_delete)
+
         # ── V4: Learning 路由 ────────────────────────────
         app.router.add_get("/api/v1/learning/overview", self._handle_learning_overview)
         app.router.add_get("/api/v1/learning/agent/{agent_id}", self._handle_learning_agent)
@@ -4996,6 +5000,56 @@ class APIChannel(BaseChannel):
         user_id = user.get("sub", "")
         store = self._engine._memory_store
         await store.upsert_message_feedback(session_id, message_id, rating, reason, user_id)
+
+        # V23: 反馈信号 → 影响学习闭环
+        if self._engine and self._engine._memory_store:
+            try:
+                org_id = self._get_org_id(request)
+
+                if rating == "down":
+                    # 1. 衰减相关 learned_patterns 的置信度
+                    if getattr(self._engine, '_learned_store', None):
+                        user_msg = await store.get_message_before(session_id, message_id)
+                        if user_msg:
+                            pos_data = await store.get_user_position(user_id, org_id) if user_id else None
+                            pos_id = pos_data.get("position_id", "") if pos_data else ""
+                            await self._engine._learned_store.decay_confidence(
+                                user_id=user_id, position_id=pos_id,
+                                pattern_key=user_msg[:100], org_id=org_id,
+                            )
+
+                    # 2. 降低相关记忆的 importance（防止错误记忆被复用）
+                    try:
+                        import aiosqlite
+                        async with aiosqlite.connect(str(self._engine._data_dir / "memories.db")) as db:
+                            await db.execute(
+                                """UPDATE memories SET importance = 0.1
+                                   WHERE category = 'conversation_outcome'
+                                   AND metadata LIKE ? AND importance > 0.1""",
+                                (f'%"message_id": "{message_id}"%',),
+                            )
+                            await db.commit()
+                    except Exception:
+                        pass
+
+                elif rating == "up":
+                    # 正反馈 → 提升相关记忆的 importance
+                    try:
+                        import aiosqlite
+                        async with aiosqlite.connect(str(self._engine._data_dir / "memories.db")) as db:
+                            await db.execute(
+                                """UPDATE memories SET importance = MIN(importance + 0.2, 1.0)
+                                   WHERE category = 'conversation_outcome'
+                                   AND metadata LIKE ? AND importance < 1.0""",
+                                (f'%"message_id": "{message_id}"%',),
+                            )
+                            await db.commit()
+                    except Exception:
+                        pass
+
+            except Exception as _e:
+                logger.debug("反馈信号处理跳过: %s", _e)
+
         return self._json_response({"ok": True, "message_id": message_id, "rating": rating})
 
     async def _handle_message_feedback_delete(self, request) -> Any:
@@ -5012,6 +5066,63 @@ class APIChannel(BaseChannel):
         store = self._engine._memory_store
         feedbacks = await store.get_session_feedbacks(session_id)
         return self._json_response(feedbacks)
+
+    # ── V23: Playbook 经验规则管理 ──────────────────────
+
+    async def _handle_playbook_list(self, request) -> Any:
+        """GET /api/v1/playbook/rules — 查看当前岗位的 Playbook 经验规则。"""
+        user = request.get("user", {})
+        user_id = user.get("sub", "")
+        org_id = self._get_org_id(request)
+        store = self._engine._memory_store
+
+        # 获取用户岗位 → 用作 agent_id
+        agent_id = "assistant"
+        try:
+            pos = await store.get_user_position(user_id, org_id)
+            if pos:
+                agent_id = f"position-{pos['position_id']}"
+        except Exception:
+            pass
+
+        from memory.playbook import PersonalPlaybook
+        pb = PersonalPlaybook(agent_id, str(self._engine._data_dir / "memories.db"))
+        rules = await pb.get_all_rules()
+
+        return self._json_response({
+            "rules": [
+                {
+                    "id": r.id,
+                    "rule": r.rule,
+                    "context": r.context,
+                    "confidence": r.confidence,
+                    "applied_count": r.applied_count,
+                    "success_count": r.success_count,
+                    "status": r.status,
+                    "created_at": r.created_at,
+                    "updated_at": r.updated_at,
+                }
+                for r in rules
+            ],
+            "agent_id": agent_id,
+        })
+
+    async def _handle_playbook_delete(self, request) -> Any:
+        """DELETE /api/v1/playbook/rules/{rule_id} — 删除指定的 Playbook 规则。"""
+        rule_id = request.match_info["rule_id"]
+        try:
+            import aiosqlite
+            db_path = str(self._engine._data_dir / "memories.db")
+            async with aiosqlite.connect(db_path) as db:
+                cursor = await db.execute("DELETE FROM playbook WHERE id = ?", (rule_id,))
+                await db.commit()
+                if cursor.rowcount > 0:
+                    logger.info("Playbook 规则已删除: %s", rule_id)
+                    return self._json_response({"ok": True, "deleted": rule_id})
+                else:
+                    return self._json_response({"error": "Not Found"}, status=404)
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
 
     # ── V21: AI 效能分析 API ──────────────────────────
 
@@ -5389,7 +5500,7 @@ class APIChannel(BaseChannel):
             except Exception as e:
                 logger.warning("保存对话历史失败: %s", e)
 
-        # ── V7.5: 跨会话记忆（越用越聪明：记住重要对话摘要）──
+        # ── V23: 跨会话记忆（关联 session+message，支持反馈修正）──
         if final_content.strip() and _tools_used and self._engine and self._engine._memory_store:
             try:
                 _mem_summary = f"用户: {content[:80] if content else ''} -> AI 使用 {','.join(_tools_used[:5])} 完成"
@@ -5402,6 +5513,11 @@ class APIChannel(BaseChannel):
                     source="auto_conversation",
                     importance_label="medium",
                     org_id=stream_org_id,
+                    metadata=json.dumps({
+                        "session_id": msg.session_id or "",
+                        "message_id": msg_id,
+                        "feedback": "pending",
+                    }),
                 )
             except Exception:
                 pass

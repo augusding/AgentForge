@@ -1820,6 +1820,19 @@ class MemoryStore:
             )
             await db.commit()
 
+    async def get_message_before(self, session_id: str, message_id: str) -> str | None:
+        """获取指定消息之前的最后一条用户消息内容（用于反馈关联）。"""
+        await self.init()
+        async with self._connect() as db:
+            cursor = await db.execute(
+                """SELECT content FROM conversation_messages
+                   WHERE session_id = ? AND role = 'user'
+                   ORDER BY created_at DESC LIMIT 1""",
+                (session_id,),
+            )
+            row = await cursor.fetchone()
+            return row[0] if row else None
+
     async def get_conversation_history(
         self,
         session_id: str,

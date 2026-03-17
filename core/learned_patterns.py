@@ -175,6 +175,53 @@ class LearnedPatternsStore:
                 )
             await db.commit()
 
+    async def decay_confidence(
+        self,
+        user_id: str,
+        position_id: str,
+        pattern_key: str,
+        org_id: str = "",
+        decay_amount: float = 0.15,
+    ) -> bool:
+        """
+        负反馈：衰减匹配到的 pattern 的置信度。
+
+        触发场景：
+        - 用户对 AI 回复点了👎
+        - 用户在意图路由命中后重新提问（隐性否定）
+        - 用户手动选择了不同的工作流（修正映射）
+
+        如果衰减后 confidence < 0.3，自动删除该 pattern。
+        """
+        await self.init()
+        async with aiosqlite.connect(self.db_path) as db:
+            cursor = await db.execute(
+                """SELECT id, confidence FROM learned_patterns
+                   WHERE user_id = ? AND position_id = ? AND org_id = ?
+                   AND pattern_type = 'query_mapping' AND pattern_key = ?""",
+                (user_id, position_id, org_id, pattern_key),
+            )
+            row = await cursor.fetchone()
+            if not row:
+                return False
+
+            old_id, old_conf = row
+            new_conf = max(old_conf - decay_amount, 0.0)
+
+            if new_conf < 0.3:
+                await db.execute("DELETE FROM learned_patterns WHERE id = ?", (old_id,))
+                logger.info("学习映射删除(置信过低): user=%s key='%s' conf=%.2f→%.2f",
+                            user_id, pattern_key, old_conf, new_conf)
+            else:
+                await db.execute(
+                    "UPDATE learned_patterns SET confidence = ? WHERE id = ?",
+                    (new_conf, old_id),
+                )
+                logger.info("学习映射衰减: user=%s key='%s' conf=%.2f→%.2f",
+                            user_id, pattern_key, old_conf, new_conf)
+            await db.commit()
+            return True
+
     async def find_matching_pattern(
         self,
         user_id: str,
