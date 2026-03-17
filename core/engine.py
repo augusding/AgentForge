@@ -903,122 +903,178 @@ class ForgeEngine:
                 logger.warning("V7.2 意图路由跳过: %s", e)
                 intent_result = None
 
-        # ── V22: Skill 匹配 ──
+        # ── V23: 并行预处理 — Skill 匹配 + GroundingGuard + 缓存数据同时执行 ──
         matched_skills: list = []
-        if pos_template and getattr(pos_template, 'skills_enabled', True):
-            try:
-                from core.skill_matcher import SkillMatcher
-                _skill_matcher = SkillMatcher(self._memory_store)
-                matched_skills = await _skill_matcher.match(
-                    message=msg.content or "",
-                    position_id=pos_template.position_id,
-                    org_id=org_id,
-                )
-                if matched_skills:
-                    mission.context["matched_skills"] = matched_skills
-            except Exception as e:
-                logger.debug("V22 Skill 匹配跳过: %s", e)
-
-        # ── V7.4: Grounding Guard — 纯 RAG 检索注入 ──
-        # 职责：尝试 RAG 检索，有结果则注入 context。
-        # 不做意图分类、不做拦截 — 让 LLM 自行判断如何使用检索结果。
         grounding_result = None
         _web_search_on = getattr(msg, "web_search", False)
-        if pos_template and mission.mode == "chat" and not _web_search_on:
-            if not intent_result or not intent_result.has_route:
-                try:
-                    from core.grounding_guard import GroundingGuard
 
-                    guard = GroundingGuard(
-                        position=pos_template,
-                        knowledge_base=self._knowledge_base,
-                    )
-                    grounding_result = await guard.check(
-                        message=msg.content,
+        if pos_template and mission.mode == "chat":
+            import asyncio as _aio
+
+            # --- 定义各并行任务 ---
+            async def _task_skill_match() -> list:
+                if not getattr(pos_template, 'skills_enabled', True):
+                    return []
+                try:
+                    from core.skill_matcher import SkillMatcher
+                    _sm = SkillMatcher(self._memory_store)
+                    return await _sm.match(
+                        message=msg.content or "",
+                        position_id=pos_template.position_id,
                         org_id=org_id,
                     )
+                except Exception as e:
+                    logger.debug("V22 Skill 匹配跳过: %s", e)
+                    return []
 
-                    # 有 RAG 结果 → 注入到 mission context
-                    if grounding_result.has_rag_results:
-                        mission.context["rag_results"] = grounding_result.rag_results
+            async def _task_grounding() -> "GroundingResult | None":
+                if _web_search_on:
+                    return None
+                if intent_result and intent_result.has_route:
+                    return None
+                # V23: BM25 快筛 — 先做文档内容关键词匹配（30ms），无命中则跳过向量搜索（500ms）
+                try:
+                    from core.grounding_guard import GroundingGuard, GroundingResult as _GR
+                    if self._knowledge_base and msg.content and msg.content.strip():
+                        # BM25 对知识库实际文档内容做关键词匹配（30ms）
+                        try:
+                            bm25_hits = self._knowledge_base._keyword_search(msg.content, top_k=3)
+                            if not bm25_hits:
+                                return _GR()  # 知识库文档中无任何关键词命中，跳过向量搜索
+                        except Exception:
+                            pass  # BM25 失败则 fallback 到完整检索
 
+                        # BM25 命中 → 完整 RAG 向量检索（确认语义相关性）
+                        guard = GroundingGuard(
+                            position=pos_template,
+                            knowledge_base=self._knowledge_base,
+                        )
+                        return await guard.check(message=msg.content, org_id=org_id)
                 except Exception as e:
                     logger.debug("V7.4 Grounding Guard 跳过: %s", e)
+                return None
+
+            async def _task_daily_context() -> str:
+                """带 5 分钟 TTL 缓存的日常上下文。"""
+                try:
+                    from core.daily_context import get_full_context
+                    import time as _time
+                    _dc_cache_key = f"dc:{pos_template.position_id}:{int(_time.time()) // 300}"
+                    if not hasattr(self, "_dc_cache"):
+                        self._dc_cache: dict = {}
+                    if _dc_cache_key in self._dc_cache:
+                        dc = self._dc_cache[_dc_cache_key]
+                    else:
+                        dc = await get_full_context(pos_template.position_id)
+                        self._dc_cache = {_dc_cache_key: dc}
+                    parts_dc = []
+                    if dc.get("priorities"):
+                        undone = [p for p in dc["priorities"] if not p.get("done")]
+                        if undone:
+                            items = ", ".join(p["text"][:20] for p in undone[:3])
+                            parts_dc.append(f"今日重点({len(undone)}项): {items}")
+                    if dc.get("schedule"):
+                        undone_s = [s for s in dc["schedule"] if not s.get("done")]
+                        if undone_s:
+                            items = ", ".join(f"{s['time']} {s['title'][:15]}" for s in undone_s[:3])
+                            parts_dc.append(f"日程({len(undone_s)}项): {items}")
+                    if dc.get("followups"):
+                        undone_f = [f for f in dc["followups"] if not f.get("done")]
+                        if undone_f:
+                            parts_dc.append(f"跟进({len(undone_f)}项)")
+                    if dc.get("work_items"):
+                        active_w = [w for w in dc["work_items"] if w.get("status") in ("active", "at_risk", "blocked")]
+                        if active_w:
+                            parts_dc.append(f"进行中工作项({len(active_w)}项)")
+                    return "\n".join(parts_dc) if parts_dc else ""
+                except Exception:
+                    return ""
+
+            async def _task_risk() -> list:
+                """带 5 分钟 TTL 缓存的风险推理。"""
+                try:
+                    import time as _time
+                    _risk_cache_key = f"risk:{pos_template.position_id}:{msg.user_id or ''}:{int(_time.time()) // 300}"
+                    if not hasattr(self, "_risk_cache"):
+                        self._risk_cache: dict = {}
+                    if _risk_cache_key in self._risk_cache:
+                        return self._risk_cache[_risk_cache_key]
+                    from core.risk_engine import RiskInferenceEngine
+                    _risk_eng = RiskInferenceEngine(memory_store=self._memory_store)
+                    _risk_items = await _risk_eng.evaluate(
+                        position_id=pos_template.position_id,
+                        user_id=msg.user_id or "",
+                    )
+                    result = [
+                        r.to_dict() for r in _risk_items
+                        if r.severity in ("critical", "high")
+                    ][:3]
+                    self._risk_cache = {_risk_cache_key: result}
+                    return result
+                except Exception:
+                    return []
+
+            async def _task_learned_prefs() -> dict:
+                """带会话级缓存的用户偏好。"""
+                try:
+                    if not self._learned_store:
+                        return {}
+                    _lp_cache_key = f"lp:{msg.user_id or ''}:{pos_template.position_id}:{org_id}"
+                    if not hasattr(self, "_lp_cache"):
+                        self._lp_cache: dict = {}
+                    if _lp_cache_key in self._lp_cache:
+                        return self._lp_cache[_lp_cache_key]
+                    result = await self._learned_store.get_param_preferences(
+                        msg.user_id or "", pos_template.position_id, org_id,
+                    )
+                    self._lp_cache[_lp_cache_key] = result
+                    return result
+                except Exception:
+                    return {}
+
+            # --- 并行执行所有独立任务 ---
+            (
+                matched_skills,
+                grounding_result,
+                daily_summary,
+                active_risks,
+                learned_prefs,
+            ) = await _aio.gather(
+                _task_skill_match(),
+                _task_grounding(),
+                _task_daily_context(),
+                _task_risk(),
+                _task_learned_prefs(),
+            )
+
+            if matched_skills:
+                mission.context["matched_skills"] = matched_skills
+            if grounding_result and grounding_result.has_rag_results:
+                mission.context["rag_results"] = grounding_result.rag_results
+
+        else:
+            daily_summary = ""
+            active_risks = []
+            learned_prefs = {}
 
         if mission.mode == "chat":
-            # ── V7.2: 重新组装 prompt（意图路由结果 + Grounding Guard 标记） ──
+            # ── V7.2: 重新组装 prompt（用并行预处理的结果） ──
             should_reassemble = (
                 (intent_result and intent_result.has_route)
-                or (grounding_result and grounding_result.has_rag_results)
+                or (grounding_result and getattr(grounding_result, 'has_rag_results', False))
+                or daily_summary
+                or active_risks
+                or matched_skills
             )
             if should_reassemble and position_agent_config and pos_template:
                 try:
                     from core.prompt_assembler import PromptAssembler
                     assembler = PromptAssembler(pos_template)
-                    learned_prefs = {}
                     ob_stage = onboarding_state.get("stage", "proficient") if onboarding_state else "proficient"
-                    if self._learned_store:
-                        learned_prefs = await self._learned_store.get_param_preferences(
-                            msg.user_id or "", pos_template.position_id, org_id,
-                        )
 
-                    # Grounding Guard: RAG 结果
                     rag_text = ""
                     if grounding_result:
                         rag_text = grounding_result.rag_results or ""
-
-                    # V7.3: 今日工位概况摘要（30s TTL 缓存避免高频 DB 查询）
-                    daily_summary = ""
-                    try:
-                        from core.daily_context import get_full_context
-                        import time as _time
-                        _dc_cache_key = f"{pos_template.position_id}:{_time.time() // 30:.0f}"
-                        if not hasattr(self, "_dc_cache"):
-                            self._dc_cache: dict = {}
-                        if _dc_cache_key in self._dc_cache:
-                            dc = self._dc_cache[_dc_cache_key]
-                        else:
-                            dc = await get_full_context(pos_template.position_id)
-                            self._dc_cache = {_dc_cache_key: dc}  # 只保留最新一条
-                        parts_dc = []
-                        if dc.get("priorities"):
-                            undone = [p for p in dc["priorities"] if not p.get("done")]
-                            if undone:
-                                items = ", ".join(p["text"][:20] for p in undone[:3])
-                                parts_dc.append(f"今日重点({len(undone)}项): {items}")
-                        if dc.get("schedule"):
-                            undone_s = [s for s in dc["schedule"] if not s.get("done")]
-                            if undone_s:
-                                items = ", ".join(f"{s['time']} {s['title'][:15]}" for s in undone_s[:3])
-                                parts_dc.append(f"日程({len(undone_s)}项): {items}")
-                        if dc.get("followups"):
-                            undone_f = [f for f in dc["followups"] if not f.get("done")]
-                            if undone_f:
-                                parts_dc.append(f"跟进({len(undone_f)}项)")
-                        if dc.get("work_items"):
-                            active_w = [w for w in dc["work_items"] if w.get("status") in ("active", "at_risk", "blocked")]
-                            if active_w:
-                                parts_dc.append(f"进行中工作项({len(active_w)}项)")
-                        if parts_dc:
-                            daily_summary = "\n".join(parts_dc)
-                    except Exception:
-                        pass
-
-                    # V7.4: 活跃风险注入（让 Agent 感知当前高风险事项）
-                    active_risks: list = []
-                    try:
-                        from core.risk_engine import RiskInferenceEngine
-                        _risk_eng = RiskInferenceEngine(memory_store=self._memory_store)
-                        _risk_items = await _risk_eng.evaluate(
-                            position_id=pos_template.position_id,
-                            user_id=msg.user_id or "",
-                        )
-                        active_risks = [
-                            r.to_dict() for r in _risk_items
-                            if r.severity in ("critical", "high")
-                        ][:3]
-                    except Exception:
-                        pass
 
                     enriched_prompt = assembler.assemble(
                         intent_result=intent_result,
