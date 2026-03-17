@@ -376,23 +376,24 @@ function ArchitectureSection() {
 
       {/* Message Pipeline */}
       <div className="rounded-lg border border-border bg-surface p-5">
-        <h4 className="text-sm font-semibold text-text mb-4">消息处理管线 (Message Pipeline)</h4>
+        <h4 className="text-sm font-semibold text-text mb-4">消息处理管线 V7.7 (Message Pipeline)</h4>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {[
             { label: '用户消息', sub: 'UnifiedMessage', color: 'bg-blue-500/15 text-blue-400 border-blue-500/30' },
-            { label: '能力门控', sub: 'CapabilityGate', color: 'bg-gray-500/15 text-text-muted border-border' },
             { label: '意图路由', sub: 'IntentRouter', color: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
-            { label: 'RAG 检索', sub: 'KnowledgeBase', color: 'bg-green-500/15 text-green-400 border-green-500/30' },
+            { label: '并行预处理', sub: 'Skill+RAG+Prefs', color: 'bg-green-500/15 text-green-400 border-green-500/30' },
             { label: 'Prompt 组装', sub: 'PromptAssembler', color: 'bg-purple-500/15 text-purple-400 border-purple-500/30' },
+            { label: 'Hook 拦截', sub: 'pre_llm Gate', color: 'bg-red-500/15 text-red-400 border-red-500/30' },
             { label: 'LLM + 工具', sub: 'AgentRuntime', color: 'bg-accent/15 text-accent border-accent/30' },
-            { label: '信号采集', sub: 'SignalTracker', color: 'bg-pink-500/15 text-pink-400 border-pink-500/30' },
+            { label: 'Hook 守护', sub: 'post_tool/llm', color: 'bg-red-500/15 text-red-400 border-red-500/30' },
+            { label: '信号采集', sub: 'Learning Loop', color: 'bg-pink-500/15 text-pink-400 border-pink-500/30' },
           ].map((step, i) => (
             <div key={i} className="flex items-center gap-2">
               <div className={`px-2.5 py-1.5 rounded-lg border ${step.color}`}>
                 <div className="font-medium">{step.label}</div>
                 <div className="text-[9px] opacity-70 mt-0.5">{step.sub}</div>
               </div>
-              {i < 6 && <ChevronRight size={12} className="text-text-muted shrink-0" />}
+              {i < 7 && <ChevronRight size={12} className="text-text-muted shrink-0" />}
             </div>
           ))}
         </div>
@@ -431,23 +432,23 @@ function ArchitectureSection() {
             <span className="text-[10px] text-text-muted ml-auto">core/capability_gate.py</span>
           </div>
           <div className="text-xs text-text-secondary space-y-1.5">
-            <p><strong>设计原理：</strong>不猜测用户意图，只根据<strong className="text-text">客观信号</strong>决定本次对话"能用什么"。LLM自己决定"要不要用"。</p>
-            <p><strong>信号采集（零成本）：</strong></p>
+            <p><strong>设计原理：</strong>V23起，<strong className="text-text">所有34个内置工具对所有用户开放</strong>，不再按岗位过滤。能力门控仅负责注册动态工具。</p>
+            <p><strong>动态注册（按需）：</strong></p>
             <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-2">
               <div className="p-2 rounded bg-bg">
-                <div className="font-medium text-text mb-0.5">有附件?</div>
-                <div className="text-[10px]">→ 启用文件处理工具<br/>(PDF解析、图片处理等)</div>
+                <div className="font-medium text-text mb-0.5">26个内置工具</div>
+                <div className="text-[10px]">全部开放: 办公文档(5) + 数据(4) + Web(4) + 开发(4) + 系统(3) + 媒体(3) + 通用(3)</div>
               </div>
               <div className="p-2 rounded bg-bg">
-                <div className="font-medium text-text mb-0.5">有岗位?</div>
-                <div className="text-[10px]">→ 启用工位管理、工作流列表<br/>→ 注册 list_workflows 工具</div>
+                <div className="font-medium text-text mb-0.5">8个工位工具</div>
+                <div className="text-[10px]">日程/优先级/跟进/工作项/定时任务/概览/风险检查/业务信号</div>
               </div>
               <div className="p-2 rounded bg-bg">
-                <div className="font-medium text-text mb-0.5">有知识库?</div>
-                <div className="text-[10px]">→ 启用 search_knowledge 工具<br/>→ 按作用域限定检索范围</div>
+                <div className="font-medium text-text mb-0.5">动态能力工具</div>
+                <div className="text-[10px]">search_knowledge + list_workflows + save_as_skill 按需注册</div>
               </div>
             </div>
-            <p className="mt-1"><strong>优势：</strong>避免给LLM塞一堆用不到的工具（工具越多，调用准确率越低）。按需注册，<strong className="text-accent">精准投喂</strong>。</p>
+            <p className="mt-1"><strong>优势：</strong>用户不再受岗位限制，任何工具随时可用。<strong className="text-accent">工具选择完全由 LLM 自主判断 + Hook 拦截器守护。</strong></p>
           </div>
         </div>
 
@@ -496,16 +497,16 @@ function ArchitectureSection() {
             <span className="text-[10px] text-text-muted ml-auto">knowledge/rag.py</span>
           </div>
           <div className="text-xs text-text-secondary space-y-1.5">
-            <p><strong>设计原理：</strong>不拦截、不判断 -- 只管检索。有结果就注入上下文，没结果就跳过。让LLM自行决定如何使用检索到的知识。</p>
-            <p><strong>六阶段管线：</strong></p>
+            <p><strong>设计原理：</strong>V23 两级检索优化 -- <strong className="text-text">BM25 快筛(30ms)</strong>决定是否需要向量搜索，避免无意义的重型检索。</p>
+            <p><strong>检索管线：</strong></p>
             <div className="mt-1 grid grid-cols-2 md:grid-cols-3 gap-2">
               {[
-                { step: '1. 文档上传', detail: '支持 PDF/DOCX/TXT/MD，单文件最大50MB' },
+                { step: '1. 文档导入', detail: '支持 PDF/DOCX/TXT/MD，启动时预加载 Embedding 模型' },
                 { step: '2. 结构化切分', detail: 'Markdown标题感知、表格→自然语言、段落边界识别' },
-                { step: '3. 中文Embedding', detail: 'bge-base-zh-v1.5，768维，专为中文优化' },
-                { step: '4. 向量存储', detail: 'ChromaDB，按岗位/组织隔离 collection' },
-                { step: '5. 混合检索', detail: '向量语义(0.7) + BM25关键词(0.3)，取长补短' },
-                { step: '6. 重排序', detail: '阈值过滤 + 去重 + 热度提权(boost_weight)' },
+                { step: '3. 中文Embedding', detail: 'bge-base-zh-v1.5，768维，启动时预加载(省22s冷启动)' },
+                { step: '4. BM25 快筛', detail: '30ms 关键词预匹配，无命中直接跳过向量搜索' },
+                { step: '5. 向量语义搜索', detail: '仅 BM25 命中时执行，ChromaDB 余弦相似度' },
+                { step: '6. 混合重排', detail: '向量(0.7)+BM25(0.3)融合，阈值过滤+去重' },
               ].map(s => (
                 <div key={s.step} className="p-2 rounded bg-bg">
                   <div className="font-medium text-text text-[10px]">{s.step}</div>
@@ -513,8 +514,7 @@ function ArchitectureSection() {
                 </div>
               ))}
             </div>
-            <p className="mt-1"><strong>亮点：</strong>向量检索理解"收入下降"="营收减少"（语义同义），BM25精确命中"eCPM"（专有名词）。两者融合，比单一方式检索准确率高30%+。</p>
-            <p><strong>自适应热度：</strong>常被引用的文档 boost_weight 自动提升（最高3.0x），30天未引用自动衰减。<strong className="text-accent">知识库会自己"学"哪些文档重要。</strong></p>
+            <p className="mt-1"><strong>性能优化：</strong>"上午好"等无关消息 → BM25 0命中 → 跳过向量搜索(省500ms)。"填充率"等业务问题 → BM25 命中 → 完整检索。<strong className="text-accent">智能跳过，不浪费算力。</strong></p>
           </div>
         </div>
 
@@ -526,17 +526,15 @@ function ArchitectureSection() {
             <span className="text-[10px] text-text-muted ml-auto">core/prompt_assembler.py</span>
           </div>
           <div className="text-xs text-text-secondary space-y-1.5">
-            <p><strong>设计原理：</strong>不是一个大模板，而是<strong className="text-text">8层按需组装</strong>。每一层独立、可选、有明确职责。</p>
+            <p><strong>设计原理：</strong>V23 精简为<strong className="text-text">6层按需组装</strong>，约350-800 token。今日概况和风险改为工具按需获取，不再注入 prompt。</p>
             <div className="mt-1 space-y-1">
               {[
-                { layer: '1. 身份层', desc: 'role/goal/context 三要素 → 定义AI"是谁"', color: 'text-blue-400', detail: '从岗位YAML的role+goal+context组装，是输出质量的核心驱动' },
-                { layer: '2. 工具指导层', desc: '可用工具列表和使用规范', color: 'text-green-400', detail: '基于能力门控的结果，只注入当前可用的工具说明' },
-                { layer: '3. 知识层', desc: 'RAG检索结果注入', color: 'text-emerald-400', detail: '格式化为[参考知识]区块，附带来源和相关度' },
-                { layer: '4. 偏好层', desc: '用户学习到的习惯偏好', color: 'text-amber-400', detail: '如"该用户偏好Markdown格式" → AI自动遵从' },
-                { layer: '5. 引导层', desc: '新手期友好提示', color: 'text-orange-400', detail: '只在用户信号<50条时注入，引导期结束自动消失' },
-                { layer: '6. 工位概况层', desc: '今日待办/进度/跟进事项', color: 'text-cyan-400', detail: '让AI知道用户今天在忙什么，回答更贴合上下文' },
-                { layer: '7. 风险层', desc: '活跃高风险事项注入', color: 'text-red-400', detail: '临近截止/指标异常时主动提醒，不需要用户开口问' },
-                { layer: '8. 任务策略层', desc: 'Skill匹配结果注入', color: 'text-pink-400', detail: '教LLM当前任务的最佳实践和执行策略' },
+                { layer: '1. 身份层', desc: 'role/goal/context 三要素 → 定义AI"是谁"', color: 'text-blue-400', detail: '从岗位YAML的role+goal+context组装，始终注入(~300 token)' },
+                { layer: '2. 操作指南', desc: '工具调用判断原则', color: 'text-green-400', detail: '"调用工具前先问自己：用户消息是否需要数据才能回答？"(~50 token)' },
+                { layer: '3. 知识层', desc: 'RAG检索结果注入', color: 'text-emerald-400', detail: '仅BM25命中时注入，格式化为[参考知识]区块(按需)' },
+                { layer: '4. 偏好层', desc: '用户学习到的习惯偏好', color: 'text-amber-400', detail: '会话级缓存，如"偏好xlsx格式" → AI自动遵从(按需)' },
+                { layer: '5. 引导层', desc: '新手期友好提示', color: 'text-orange-400', detail: '仅 onboarding_stage="guided" 时注入(按需)' },
+                { layer: '6. Skill策略层', desc: '匹配到的Skill执行策略', color: 'text-pink-400', detail: '教LLM当前任务的最佳实践步骤(按需)' },
               ].map(l => (
                 <div key={l.layer} className="flex items-start gap-2 p-2 rounded bg-bg">
                   <span className={`shrink-0 font-mono text-[10px] font-bold ${l.color} mt-0.5`}>{l.layer}</span>
@@ -547,7 +545,7 @@ function ArchitectureSection() {
                 </div>
               ))}
             </div>
-            <p className="mt-1"><strong>优势：</strong>每次对话的 system prompt 都是<strong className="text-accent">动态生成的</strong>，包含当下最新的上下文。不是死的模板，而是活的上下文感知。同一个岗位、同一个用户，早上和下午的prompt内容可以完全不同。</p>
+            <p className="mt-1"><strong>V23 优化：</strong>今日概况和风险<strong className="text-accent">不再每次注入 prompt</strong>，改为 get_workstation_summary / check_risks 工具按需获取。prompt 精简 50%，LLM 推理更快。</p>
           </div>
         </div>
 
@@ -559,27 +557,30 @@ function ArchitectureSection() {
             <span className="text-[10px] text-text-muted ml-auto">core/agent.py</span>
           </div>
           <div className="text-xs text-text-secondary space-y-1.5">
-            <p><strong>设计原理：</strong>前5个阶段已经准备好了"AI需要知道的一切"。这一步是<strong className="text-text">唯一调用LLM的环节</strong> -- 让AI基于充分上下文自主决策。</p>
-            <p><strong>执行模式：</strong></p>
+            <p><strong>设计原理：</strong>LLM 自主决策 + <strong className="text-text">Hook 拦截器硬守护</strong>。AI 决定"做什么"，Hook 决定"能不能做"。</p>
+            <p><strong>执行模式 + Hook 体系：</strong></p>
             <div className="mt-1 grid grid-cols-1 md:grid-cols-2 gap-2">
               <div className="p-2 rounded bg-bg">
-                <div className="font-medium text-text mb-0.5">ReAct 循环</div>
-                <div className="text-[10px]">思考(Reasoning) → 行动(Action/工具调用) → 观察(Observation) → 继续思考... 直到得出最终回答。最多10轮防止无限循环。</div>
+                <div className="font-medium text-text mb-0.5">pre_llm Hook (LLM 调用前)</div>
+                <div className="text-[10px]"><strong className="text-red-400">ToolGateHook:</strong> 首条短消息(score=0)不传工具 → 问候秒回。追问超短(≤4字)注入确认指令 → 防止误执行。<br/><strong className="text-red-400">AttachmentRouterHook:</strong> 标记附件对应的处理工具。</div>
               </div>
               <div className="p-2 rounded bg-bg">
-                <div className="font-medium text-text mb-0.5">工具自主选择</div>
-                <div className="text-[10px]">19个通用工具 + 岗位专属工具。LLM根据问题自主决定调用哪些，不需要人工干预。一次对话可串联多个工具。</div>
+                <div className="font-medium text-text mb-0.5">工具循环 (最多6次)</div>
+                <div className="text-[10px]">ReAct: 思考→工具调用→观察→继续。34个内置工具全部可用，LLM自主选择。连续2次失败注入rethink深度推理。</div>
               </div>
               <div className="p-2 rounded bg-bg">
-                <div className="font-medium text-text mb-0.5">流式输出</div>
-                <div className="text-[10px]">SSE (Server-Sent Events) 实时推送。推理过程、工具调用、最终回答分层展示，用户能看到AI"在做什么"。</div>
+                <div className="font-medium text-text mb-0.5">post_tool Hook (每次工具执行后)</div>
+                <div className="text-[10px]"><strong className="text-red-400">ToolLoopGuardHook:</strong> 超6次/60s/单工具30s → 强制中断。<br/><strong className="text-red-400">ToolResultSizeHook:</strong> 结果超5000字自动截断。</div>
               </div>
               <div className="p-2 rounded bg-bg">
-                <div className="font-medium text-text mb-0.5">模型降级策略</div>
-                <div className="text-[10px]">简单问题用 Sonnet（快、便宜），复杂推理自动升级到 Opus。三级 fallback: 主模型 → 备用 → 基础模型。</div>
+                <div className="font-medium text-text mb-0.5">post_llm Hook (输出到用户前)</div>
+                <div className="text-[10px]"><strong className="text-red-400">OutputSafetyHook:</strong> PII脱敏+敏感词检测。<br/><strong className="text-red-400">CostGuardHook:</strong> 单次超15k token告警。</div>
               </div>
             </div>
-            <p className="mt-1"><strong>亮点：</strong>工具调用结果不是直接返回用户，而是<strong className="text-accent">回注给LLM做二次理解</strong>。比如查到数据后，AI会分析趋势并给出建议，而不是丢一堆原始数据。</p>
+            <div className="mt-2 p-2.5 rounded bg-red-500/5 border border-red-500/10">
+              <p className="text-red-400 font-medium text-[11px]">Hook 是硬编码拦截器，不依赖 LLM 判断，不占用上下文窗口。确保 prompt 管不住的事，代码来管。</p>
+            </div>
+            <p className="mt-1"><strong>模型策略：</strong>三级 Tier -- Tier1(MiniMax-M2.5) → Tier2(DeepSeek) → Tier3(Claude)。自动 fallback，预算超限自动降级。</p>
           </div>
         </div>
 
