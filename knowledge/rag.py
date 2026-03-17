@@ -66,6 +66,17 @@ class KnowledgeBase:
         self._embedding_fn = None
         self._embedding_model_name = ""
 
+        # 启动时预加载 Embedding 模型 + ChromaDB + BM25 索引
+        # 避免首次请求时 22s 的冷启动延迟
+        try:
+            self._ensure_client()
+            self._ensure_bm25()
+            logger.info("KnowledgeBase 预加载完成: embedding=%s, bm25=%s",
+                        self._embedding_model_name,
+                        "ready" if self._bm25_index else "empty")
+        except Exception as e:
+            logger.warning("KnowledgeBase 预加载跳过（首次请求时重试）: %s", e)
+
     def _ensure_client(self):
         """延迟初始化 ChromaDB 客户端（使用中文 Embedding）。"""
         if self._client is None:

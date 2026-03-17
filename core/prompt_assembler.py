@@ -77,15 +77,9 @@ class PromptAssembler:
         if onboarding_stage == "guided":
             parts.append(self._build_onboarding_hint())
 
-        # ── 6. 今日工位概况（让 LLM 知道用户当天状态） ──
-        if daily_context_summary:
-            parts.append(f"[今日工位概况]\n{daily_context_summary}")
+        # ── 6. 今日概况和风险已移至工具按需获取，不再注入 prompt ──
 
-        # ── 7. 活跃风险（让 LLM 感知当前风险，主动提醒用户） ──
-        if active_risks:
-            parts.append(self._build_active_risks(active_risks))
-
-        # ── 8. 任务策略（Skill 匹配结果，教 LLM 最佳做法） ──
+        # ── 7. 任务策略（Skill 匹配结果，教 LLM 最佳做法） ──
         if matched_skills:
             parts.append(self._build_skill_guidance(matched_skills))
 
@@ -132,13 +126,10 @@ class PromptAssembler:
         """通用操作指南（精简版，用于无明确路由的场景）"""
         lines = [
             "[操作指南]",
-            "根据用户需求自主判断:",
-            "- 能直接回答 -> 直接文字回复",
-            "- 需要查询数据 -> 使用数据工具或搜索知识库",
-            "- 需要生成文件 -> 使用对应专业工具",
-            "- 涉及工作流 -> 查看可用工作流并引导用户",
-            "",
-            "效率原则: 选择最直接的方案，最少的工具调用次数。",
+            "调用工具前先问自己：用户的消息是否包含一个需要数据才能回答的具体问题？",
+            "- 是（如'今天有什么任务''项目进度如何'）→ 调用工具获取数据",
+            "- 否（如'你好''谢谢''上午好'）→ 直接文字回复，不调用任何工具",
+            "效率原则: 用最少的工具调用完成任务。",
         ]
 
         return "\n".join(lines)
@@ -170,11 +161,11 @@ class PromptAssembler:
         )
 
     def _build_active_risks(self, risks: list) -> str:
-        """活跃风险注入 — 让 LLM 在对话中主动提醒用户关注高风险事项"""
+        """活跃风险注入 — 让 LLM 感知风险，作为背景知识"""
         severity_map = {"critical": "严重", "high": "高", "medium": "中"}
         lines = [
-            "[活跃风险]",
-            "以下是当前检测到的高优风险，请在回复中适当提醒用户关注:",
+            "[活跃风险 - 背景信息]",
+            "以下风险供你在需要时参考，是否提及由你根据对话上下文自主判断:",
         ]
         for r in risks[:3]:
             sev = severity_map.get(r.get("severity", ""), r.get("severity", ""))

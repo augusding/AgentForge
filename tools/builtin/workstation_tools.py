@@ -786,7 +786,7 @@ tool_def_summary = ToolDefinition(
     name="get_workstation_summary",
     description=(
         "获取用户今日工位全貌：重点任务、日程、跟进事项、工作项进度。"
-        "当用户问'今天还有什么没做完'、'我的工作状态'等概览性问题时使用。"
+        "适用场景：用户询问今日工作概览、待办事项、工作进度等需要实际数据的问题。"
         "一次调用返回全部信息，无需分别查询。"
     ),
     parameters={
@@ -942,6 +942,59 @@ async def _handle_business_signal(params: dict) -> str:
 
 
 # ═══════════════════════════════════════════════════════════════════
+# 8. check_risks — 风险检查
+# ═══════════════════════════════════════════════════════════════════
+
+tool_def_check_risks = ToolDefinition(
+    name="check_risks",
+    description=(
+        "检查当前岗位的活跃风险和预警项。"
+        "返回已识别的高优风险、逾期任务、异常指标等需要关注的事项及建议。"
+    ),
+    parameters={
+        "type": "object",
+        "properties": {},
+    },
+    level="builtin",
+    risk_level="low",
+    category="general",
+)
+
+
+async def _handle_check_risks(params: dict) -> str:
+    pid = _ctx.position_id
+    uid = _ctx.user_id
+
+    try:
+        from core.risk_engine import RiskInferenceEngine
+        from memory.store import MemoryStore
+
+        store = MemoryStore()
+        await store.init()
+        engine = RiskInferenceEngine(memory_store=store)
+        risks = await engine.evaluate(position_id=pid, user_id=uid)
+
+        if not risks:
+            return "当前无活跃风险，一切正常。"
+
+        severity_map = {"critical": "严重", "high": "高", "medium": "中", "low": "低"}
+        parts = [f"检测到 {len(risks)} 项风险:\n"]
+        for r in risks:
+            rd = r.to_dict()
+            sev = severity_map.get(rd.get("severity", ""), rd.get("severity", ""))
+            parts.append(f"[{sev}] {rd.get('title', '')}")
+            if rd.get("detail"):
+                parts.append(f"  详情: {rd['detail']}")
+            if rd.get("suggested_action"):
+                parts.append(f"  建议: {rd['suggested_action']}")
+            parts.append("")
+
+        return "\n".join(parts)
+    except Exception as e:
+        return f"风险检查暂不可用: {e}"
+
+
+# ═══════════════════════════════════════════════════════════════════
 # 工具集合 — 注册用（handler 直接引用模块级函数，无闭包）
 # ═══════════════════════════════════════════════════════════════════
 
@@ -953,4 +1006,5 @@ WORKSTATION_TOOLS: list[tuple[ToolDefinition, Callable]] = [
     (tool_def_scheduled_task, _handle_scheduled_task),
     (tool_def_summary, _handle_summary),
     (tool_def_business_signal, _handle_business_signal),
+    (tool_def_check_risks, _handle_check_risks),
 ]

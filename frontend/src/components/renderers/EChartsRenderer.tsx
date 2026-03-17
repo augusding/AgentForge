@@ -72,28 +72,30 @@ export default function EChartsRenderer({ content }: Props) {
   }
 
   return (
-    <div className={`relative border border-border rounded-lg overflow-hidden bg-white ${expanded ? 'fixed inset-4 z-50 shadow-2xl' : ''}`}>
-      <div ref={chartRef} className={expanded ? 'w-full h-full' : 'w-full h-[360px]'} />
-      {/* Toolbar */}
-      <div className="absolute top-2 right-2 flex items-center gap-1">
-        <button
-          onClick={() => setExpanded(!expanded)}
-          className="p-1.5 rounded-md bg-white/90 border border-border hover:bg-surface-hover transition-colors"
-          title={expanded ? '退出全屏' : '全屏'}
-        >
-          {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-        </button>
-        <button
-          onClick={handleExportPNG}
-          className="p-1.5 rounded-md bg-white/90 border border-border hover:bg-surface-hover transition-colors"
-          title="下载 PNG"
-        >
-          <Download size={14} />
-        </button>
-      </div>
+    <>
       {expanded && (
-        <div className="fixed inset-0 bg-black/40 -z-10" onClick={() => setExpanded(false)} />
+        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setExpanded(false)} />
       )}
-    </div>
+      <div className={`relative border border-border rounded-lg overflow-hidden bg-white ${expanded ? 'fixed inset-4 z-50 shadow-2xl' : ''}`}>
+        <div ref={chartRef} className={expanded ? 'w-full h-full' : 'w-full h-[360px]'} />
+        {/* Toolbar */}
+        <div className="absolute top-2 right-2 flex items-center gap-1 z-10">
+          <button
+            onClick={() => setExpanded(!expanded)}
+            className="p-1.5 rounded-md bg-surface border border-border text-text-muted hover:text-text hover:bg-surface-hover transition-colors"
+            title={expanded ? '退出全屏' : '全屏'}
+          >
+            {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </button>
+          <button
+            onClick={handleExportPNG}
+            className="p-1.5 rounded-md bg-surface border border-border text-text-muted hover:text-text hover:bg-surface-hover transition-colors"
+            title="下载 PNG"
+          >
+            <Download size={14} />
+          </button>
+        </div>
+      </div>
+    </>
   )
 }

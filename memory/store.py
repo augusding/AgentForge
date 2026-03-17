@@ -3110,8 +3110,8 @@ class MemoryStore:
     async def create_skill_assignment(self, assign_id: str, skill_pack_id: str, target_type: str, target_id: str, assigned_by: str = "") -> tuple[bool, str]:
         """分配技能包到行业或用户"""
         await self.init()
-        if target_type not in ("industry", "user"):
-            return False, "target_type 必须是 industry 或 user"
+        if target_type not in ("industry", "user", "position"):
+            return False, "target_type 必须是 industry, user 或 position"
         async with self._connect() as db:
             try:
                 await db.execute(

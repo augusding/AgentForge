@@ -261,6 +261,7 @@ class AgentRuntime:
         memory_retriever: "MemoryRetriever | None" = None,
         profile_bundle: "ProfileBundle | None" = None,
         tool_provider: "Any | None" = None,
+        hook_manager: "Any | None" = None,
     ):
         self.config = agent_config
         self.forge_config = forge_config
@@ -269,6 +270,7 @@ class AgentRuntime:
         self.memory_retriever = memory_retriever
         self.profile_bundle = profile_bundle
         self.tool_provider = tool_provider
+        self.hook_manager = hook_manager
 
         # 上下文构建器
         self.context_builder = ContextBuilder(forge_config)
@@ -949,7 +951,6 @@ class AgentRuntime:
             )
 
             # 2. 获取可用工具（TOOL_READY 和 PLAN_EXECUTE 都需要）
-            # V7: 岗位工具过滤 — position_tools 限定可用工具范围
             tools = None
             if mode in (ExecutionMode.TOOL_READY, ExecutionMode.PLAN_EXECUTE) and self.tool_provider:
                 position_tools = mission.context.get("position_tools")
@@ -960,6 +961,32 @@ class AgentRuntime:
                 )
                 if not tools:
                     tools = None
+
+            # V23: pre_llm Hook — 在 LLM 调用前拦截（可修改工具列表）
+            if self.hook_manager and tools is not None:
+                from core.hooks import HookContext as _PreHC
+                _pre_ctx = _PreHC(
+                    message=mission.instruction or "",
+                    message_length=len(mission.instruction or ""),
+                    has_attachments=bool(mission.context.get("attachments")),
+                    from_quick_action=bool(mission.context.get("from_quick_action")),
+                    session_message_count=len(mission.context.get("conversation_history", [])),
+                    last_turn_used_tools=bool(mission.context.get("last_turn_used_tools")),
+                    tools=tools,
+                    extra={"attachments": mission.context.get("attachments", [])},
+                )
+                _pre_result = self.hook_manager.execute("pre_llm", _pre_ctx)
+                if _pre_result.action == "modify" and _pre_result.modified_tools is not None:
+                    tools = _pre_result.modified_tools
+                elif _pre_result.action == "block":
+                    yield {"event": "delta", "content": _pre_result.block_reason}
+                    yield {"event": "done", "content": _pre_result.block_reason}
+                    return
+                # 超短追问 → 注入确认指令到 mission context
+                if _pre_ctx.extra.get("need_clarification"):
+                    mission.context["_clarification_hint"] = (
+                        "用户消息较简短，如果意图不明确，用一句话追问具体需求即可，不要主动展开执行。"
+                    )
 
             # 3. 检索记忆、接口、Skill Knowledge、Playbook 经验
             memories = await self._retrieve_memories(mission)
@@ -1019,6 +1046,11 @@ class AgentRuntime:
             system_prompt = ctx.system_prompt
             if plan_directive:
                 system_prompt += plan_directive
+
+            # V23: 超短追问确认指令注入
+            _clarification = mission.context.get("_clarification_hint")
+            if _clarification:
+                system_prompt += f"\n\n[重要提示]\n{_clarification}"
 
             # 5. 选择模型
             model_alias = self._select_model(mission, ctx.complexity)
@@ -1090,8 +1122,34 @@ class AgentRuntime:
                             "input": tc.get("input", {}),
                         }
 
-                    # 执行工具
+                    # 执行工具（带计时）
+                    import time as _t
+                    _tool_start = _t.time()
                     tool_results = await self._handle_tool_calls(response.tool_calls)
+                    _tool_elapsed_ms = int((_t.time() - _tool_start) * 1000)
+
+                    # V23: post_tool Hook — 工具执行后拦截
+                    _hook_blocked = False
+                    if self.hook_manager:
+                        from core.hooks import HookContext as _PostHC
+                        for tr in tool_results:
+                            _pt_ctx = _PostHC(
+                                message=mission.instruction or "",
+                                tool_name=tr["name"],
+                                tool_result=tr["result"],
+                                tool_duration_ms=_tool_elapsed_ms,
+                                tool_call_count=loop_count,
+                                elapsed_ms=int((_t.time() - start_time) * 1000) if 'start_time' in dir() else 0,
+                            )
+                            _pt_result = self.hook_manager.execute("post_tool", _pt_ctx)
+                            # 截断过大结果
+                            if _pt_result.action == "modify" and _pt_result.modified_output:
+                                tr["result"] = _pt_result.modified_output
+                            # 拦截（工具循环超限/超时）
+                            if _pt_result.action == "block":
+                                tr["result"] += f"\n[Hook 拦截: {_pt_result.block_reason}]"
+                                _hook_blocked = True
+                                break
 
                     # 错误追踪：连续失败时注入 rethink 指令
                     needs_rethink = error_tracker.record_results(tool_results)
@@ -1116,6 +1174,10 @@ class AgentRuntime:
                                     "size": fpath.stat().st_size,
                                     "type": fpath.suffix.lstrip('.'),
                                 }
+
+                    # V23: Hook 拦截时中断工具循环
+                    if _hook_blocked:
+                        break
 
                     # 构建消息继续对话（包含工具调用信息以便 LLM 正确格式化）
                     assistant_msg = {"role": "assistant", "content": content or ""}

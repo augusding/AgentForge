@@ -174,7 +174,7 @@ tools:
     max_creations_per_day: 20
     max_execution_time: 10
   mcp:
-    enabled: true
+    enabled: false
     servers:
     - args:
       - -y

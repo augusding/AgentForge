@@ -520,43 +520,20 @@ class ToolProvider:
         """
         获取 Agent 可用工具并转为 LLM 格式。
 
-        V7: 支持岗位工具过滤。
-        - position_tools 不为 None 时，只返回该列表中的工具 + 通用工具
-        - position_tools 为 None 时，返回所有可用工具（向后兼容）
-
-        当存在已安装的 MCP 工具时，通过 ToolInjector 智能注入:
-        - 亲和工具（该 Agent 历史成功使用的 MCP 工具）
-        - 任务匹配工具（与 mission_instruction 关键词匹配的 MCP 工具）
+        V23: 所有内置工具对所有用户可用，不再按岗位过滤。
+        position_tools 参数保留兼容但不再用于过滤。
+        MCP 工具注入仅在 mcp.enabled=true 时生效（默认关闭）。
         """
         if not self._initialized:
             self.init()
 
-        # 获取非 MCP 的基础工具（builtin + official + meta）
-        builtin_tools = self.registry.get_for_agent(agent_id, exclude_mcp=True)
+        # 获取所有已注册的基础工具（builtin + official + meta + 动态能力工具）
+        all_tools = self.registry.get_for_agent(agent_id, exclude_mcp=True)
 
-        # V7: 岗位工具过滤 — 通用工具 + 岗位指定工具 + 动态能力工具
-        # 动态注册的能力工具（search_knowledge, list_workflows, manage_* 等）
-        # 不受 position_tools 过滤，因为它们由 capability_gate 按需注册
-        _CAPABILITY_TOOLS = frozenset([
-            "search_knowledge", "list_workflows", "workflow_trigger",
-            "request_capability",
-            "manage_schedule", "manage_priority", "manage_followup",
-            "manage_work_item", "manage_workflow_trigger", "get_workstation_summary",
-            "record_business_signal",
-        ])
-        if position_tools is not None:
-            allowed = set(position_tools) | UNIVERSAL_TOOLS
-            builtin_tools = [
-                t for t in builtin_tools
-                if t.name in allowed or t.name in _CAPABILITY_TOOLS
-            ]
-
-        # 智能注入 MCP 工具
+        # MCP 工具注入（默认关闭）
         if self.mcp_bridge.enabled and self.mcp_bridge._discovered:
             all_tools = await self.tool_injector.get_injected_tools(
-                agent_id, builtin_tools, mission_instruction,
+                agent_id, all_tools, mission_instruction,
             )
-        else:
-            all_tools = builtin_tools
 
         return ToolRegistry.to_anthropic_tools(all_tools)

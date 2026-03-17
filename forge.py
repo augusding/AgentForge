@@ -1794,6 +1794,7 @@ def serve_cmd(
     async def _serve():
         # 配置 logging 输出到终端
         import logging
+        logger = logging.getLogger("forge.serve")
         logging.basicConfig(
             level=logging.INFO,
             format="%(asctime)s [%(name)s] %(message)s",

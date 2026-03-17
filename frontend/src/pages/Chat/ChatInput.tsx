@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { Paperclip, SendHorizontal, Mic, MicOff, Globe, Zap } from 'lucide-react'
+import { Paperclip, SendHorizontal, Mic, MicOff, Globe, Zap, LayoutDashboard, ShieldAlert, Sparkles, Wrench, ChevronRight } from 'lucide-react'
 import SmartToolBar from './SmartToolBar'
 import ToolInputPanel from './ToolInputPanel'
 import AttachmentChip from './AttachmentChip'
@@ -185,17 +185,163 @@ export default function ChatInput({ onSend, disabled, placeholder, prefillPrompt
     setAttachments(prev => prev.filter(a => a.file_id !== fileId))
   }
 
+  const [showTools, setShowTools] = useState(false)
+  const [showSkills, setShowSkills] = useState(false)
+  const [selectedSkill, setSelectedSkill] = useState<string | null>(null)
+  const [skills, setSkills] = useState<{ id: string; display_name: string; name: string }[]>([])
+  const skillRef = useRef<HTMLDivElement>(null)
+  const toolRef = useRef<HTMLDivElement>(null)  // 保留 ref 用于按钮样式
+
+  // 点击外部关闭 Skill 弹出层（实用工具不用外部点击检测，只通过按钮切换）
+  useEffect(() => {
+    if (!showSkills) return
+    const handler = (e: MouseEvent) => {
+      if (skillRef.current && !skillRef.current.contains(e.target as Node)) {
+        setShowSkills(false)
+        setSelectedSkill(null)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [showSkills])
+
+  const loadSkills = useCallback(async () => {
+    if (skills.length > 0) { setShowSkills(v => !v); return }
+    try {
+      const res = await fetch('/api/v1/skills/my', {
+        headers: { Authorization: `Bearer ${localStorage.getItem('agentforge_token') || ''}` },
+      })
+      const data = await res.json()
+      setSkills((data.skills || data || []).map((s: any) => ({
+        id: s.id, display_name: s.display_name || s.name, name: s.name,
+      })))
+      setShowSkills(true)
+    } catch { setShowSkills(v => !v) }
+  }, [skills.length])
+
+  const quickBtnClass = `flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium
+    border border-border text-text-muted
+    hover:text-primary hover:border-primary/40 hover:bg-primary/5
+    disabled:opacity-40 disabled:cursor-not-allowed transition-colors`
+
   return (
     <div className="border-t border-border bg-surface py-3">
-      {/* Smart tools: structured panel */}
-      <SmartToolBar activeTool={activeSmartTool} onSelect={handleSmartToolSelect} />
+      {/* 快捷入口 — 4 个按钮 */}
+      <div className="flex items-center gap-2 px-4 mb-2">
+        {/* 1. 今日概况 */}
+        <button
+          onClick={() => { if (!disabled) onSend('查看我今天的工作概况') }}
+          disabled={disabled}
+          className={quickBtnClass}
+        >
+          <LayoutDashboard size={12} />
+          今日概况
+        </button>
 
-      {/* Tool input panel (slides in above input when a smart tool is active) */}
-      <ToolInputPanel
-        toolId={activeSmartTool}
-        onClose={() => setActiveSmartTool(null)}
-        onSend={(content, attachments) => handleSend(content, attachments)}
-      />
+        {/* 2. 风险检查 */}
+        <button
+          onClick={() => { if (!disabled) onSend('检查当前有哪些风险和预警') }}
+          disabled={disabled}
+          className={quickBtnClass}
+        >
+          <ShieldAlert size={12} />
+          风险检查
+        </button>
+
+        {/* 3. 我的 Skill — 弹出列表，选中后确认执行 */}
+        <div ref={skillRef} className="relative">
+          <button
+            onClick={loadSkills}
+            disabled={disabled}
+            className={quickBtnClass}
+          >
+            <Sparkles size={12} />
+            我的 Skill
+          </button>
+          {showSkills && (
+            <div className="absolute bottom-full left-0 mb-1 w-64 max-h-60 overflow-y-auto
+                            bg-surface border border-border rounded-lg shadow-lg z-50">
+              {skills.length === 0 ? (
+                <div className="px-3 py-3 text-xs text-text-muted text-center">暂无已安装的 Skill</div>
+              ) : (<>
+                <div className="px-3 py-1.5 text-[10px] text-text-muted border-b border-border">
+                  点击选择要执行的 Skill
+                </div>
+                {skills.map(sk => {
+                  const selected = selectedSkill === sk.id
+                  return (
+                    <div
+                      key={sk.id}
+                      onClick={() => setSelectedSkill(selected ? null : sk.id)}
+                      className={`flex items-center justify-between px-3 py-2.5 text-xs cursor-pointer transition-colors ${
+                        selected
+                          ? 'bg-primary/10 border-l-2 border-primary'
+                          : 'hover:bg-surface-hover border-l-2 border-transparent'
+                      }`}
+                    >
+                      <span className={`font-medium ${selected ? 'text-primary' : 'text-text'}`}>{sk.display_name}</span>
+                      {selected && <span className="text-[10px] text-primary">已选中</span>}
+                    </div>
+                  )
+                })}
+                <div className="flex items-center gap-2 px-3 py-2 border-t border-border">
+                  <button
+                    onClick={() => {
+                      const sk = skills.find(s => s.id === selectedSkill)
+                      if (sk) onSend(`使用技能「${sk.display_name}」`)
+                      setShowSkills(false)
+                      setSelectedSkill(null)
+                    }}
+                    disabled={!selectedSkill}
+                    className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                      selectedSkill
+                        ? 'text-white bg-primary hover:bg-primary/90'
+                        : 'text-text-muted bg-border/50 cursor-not-allowed'
+                    }`}
+                  >
+                    确认执行
+                  </button>
+                  <button
+                    onClick={() => { setSelectedSkill(null); setShowSkills(false) }}
+                    className="px-2 py-1.5 text-xs text-text-muted border border-border rounded-md hover:bg-surface-hover transition-colors"
+                  >
+                    取消
+                  </button>
+                </div>
+              </>)}
+            </div>
+          )}
+        </div>
+
+        {/* 4. 实用工具 — 点击展开 SmartToolBar */}
+        <div ref={toolRef} className="relative">
+          <button
+            onClick={() => setShowTools(v => !v)}
+            className={`${quickBtnClass} ${showTools ? '!text-accent !border-accent/40 !bg-accent/5' : ''}`}
+          >
+            <Wrench size={12} />
+            实用工具
+            <ChevronRight size={10} className={`transition-transform ${showTools ? 'rotate-90' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {/* 实用工具展开区 — 两种状态：未选工具→显示工具列表，已选工具→显示输入面板 */}
+      {showTools && (
+        activeSmartTool ? (
+          <ToolInputPanel
+            toolId={activeSmartTool}
+            onClose={() => setActiveSmartTool(null)}
+            onSend={(content, attachments) => {
+              handleSend(content, attachments)
+              setActiveSmartTool(null)
+              setShowTools(false)
+            }}
+          />
+        ) : (
+          <SmartToolBar activeTool={null} onSelect={(id) => setActiveSmartTool(id)} />
+        )
+      )}
 
       {/* Attachment chips */}
       {attachments.length > 0 && (
@@ -234,11 +380,11 @@ export default function ChatInput({ onSend, disabled, placeholder, prefillPrompt
           className="hidden"
         />
 
-        {/* Workflow generator */}
+        {/* 工作流中心：AI 生成 + 执行已有工作流 */}
         <button
           onClick={() => setShowWfGenerator(true)}
           className="flex items-center gap-1.5 px-2.5 h-10 rounded-sm transition-colors shrink-0 text-xs font-medium text-text-muted hover:text-accent hover:bg-accent/10 border border-transparent"
-          title="AI 生成工作流"
+          title="工作流中心：创建或执行工作流"
         >
           <Zap size={14} />
           <span>工作流</span>

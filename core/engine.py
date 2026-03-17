@@ -165,6 +165,10 @@ class ForgeEngine:
         from guardrails.output import OutputGuard
         self._output_guard = OutputGuard(self.forge_config)
 
+        # V23: Hook 拦截器系统 — 确定性拦截，不依赖 LLM 判断
+        from core.hooks import create_default_hook_manager
+        self._hook_manager = create_default_hook_manager(output_guard=self._output_guard)
+
         # LLM
         self._llm_client = ResilientLLMClient(
             self.forge_config, self._tracker, self._budget
@@ -954,65 +958,7 @@ class ForgeEngine:
                     logger.debug("V7.4 Grounding Guard 跳过: %s", e)
                 return None
 
-            async def _task_daily_context() -> str:
-                """带 5 分钟 TTL 缓存的日常上下文。"""
-                try:
-                    from core.daily_context import get_full_context
-                    import time as _time
-                    _dc_cache_key = f"dc:{pos_template.position_id}:{int(_time.time()) // 300}"
-                    if not hasattr(self, "_dc_cache"):
-                        self._dc_cache: dict = {}
-                    if _dc_cache_key in self._dc_cache:
-                        dc = self._dc_cache[_dc_cache_key]
-                    else:
-                        dc = await get_full_context(pos_template.position_id)
-                        self._dc_cache = {_dc_cache_key: dc}
-                    parts_dc = []
-                    if dc.get("priorities"):
-                        undone = [p for p in dc["priorities"] if not p.get("done")]
-                        if undone:
-                            items = ", ".join(p["text"][:20] for p in undone[:3])
-                            parts_dc.append(f"今日重点({len(undone)}项): {items}")
-                    if dc.get("schedule"):
-                        undone_s = [s for s in dc["schedule"] if not s.get("done")]
-                        if undone_s:
-                            items = ", ".join(f"{s['time']} {s['title'][:15]}" for s in undone_s[:3])
-                            parts_dc.append(f"日程({len(undone_s)}项): {items}")
-                    if dc.get("followups"):
-                        undone_f = [f for f in dc["followups"] if not f.get("done")]
-                        if undone_f:
-                            parts_dc.append(f"跟进({len(undone_f)}项)")
-                    if dc.get("work_items"):
-                        active_w = [w for w in dc["work_items"] if w.get("status") in ("active", "at_risk", "blocked")]
-                        if active_w:
-                            parts_dc.append(f"进行中工作项({len(active_w)}项)")
-                    return "\n".join(parts_dc) if parts_dc else ""
-                except Exception:
-                    return ""
-
-            async def _task_risk() -> list:
-                """带 5 分钟 TTL 缓存的风险推理。"""
-                try:
-                    import time as _time
-                    _risk_cache_key = f"risk:{pos_template.position_id}:{msg.user_id or ''}:{int(_time.time()) // 300}"
-                    if not hasattr(self, "_risk_cache"):
-                        self._risk_cache: dict = {}
-                    if _risk_cache_key in self._risk_cache:
-                        return self._risk_cache[_risk_cache_key]
-                    from core.risk_engine import RiskInferenceEngine
-                    _risk_eng = RiskInferenceEngine(memory_store=self._memory_store)
-                    _risk_items = await _risk_eng.evaluate(
-                        position_id=pos_template.position_id,
-                        user_id=msg.user_id or "",
-                    )
-                    result = [
-                        r.to_dict() for r in _risk_items
-                        if r.severity in ("critical", "high")
-                    ][:3]
-                    self._risk_cache = {_risk_cache_key: result}
-                    return result
-                except Exception:
-                    return []
+            # daily_context 和 active_risks 已移至工具按需获取，不再预计算
 
             async def _task_learned_prefs() -> dict:
                 """带会话级缓存的用户偏好。"""
@@ -1036,14 +982,10 @@ class ForgeEngine:
             (
                 matched_skills,
                 grounding_result,
-                daily_summary,
-                active_risks,
                 learned_prefs,
             ) = await _aio.gather(
                 _task_skill_match(),
                 _task_grounding(),
-                _task_daily_context(),
-                _task_risk(),
                 _task_learned_prefs(),
             )
 
@@ -1053,8 +995,6 @@ class ForgeEngine:
                 mission.context["rag_results"] = grounding_result.rag_results
 
         else:
-            daily_summary = ""
-            active_risks = []
             learned_prefs = {}
 
         if mission.mode == "chat":
@@ -1062,9 +1002,8 @@ class ForgeEngine:
             should_reassemble = (
                 (intent_result and intent_result.has_route)
                 or (grounding_result and getattr(grounding_result, 'has_rag_results', False))
-                or daily_summary
-                or active_risks
                 or matched_skills
+                or learned_prefs
             )
             if should_reassemble and position_agent_config and pos_template:
                 try:
@@ -1081,8 +1020,6 @@ class ForgeEngine:
                         learned_prefs=learned_prefs,
                         rag_knowledge=rag_text,
                         onboarding_stage=ob_stage,
-                        daily_context_summary=daily_summary,
-                        active_risks=active_risks,
                         matched_skills=matched_skills,
                     )
                     position_agent_config.soul["essence"] = enriched_prompt
@@ -1104,6 +1041,7 @@ class ForgeEngine:
                 memory_retriever=self._memory_retriever,
                 profile_bundle=bundle,
                 tool_provider=self._tool_provider,
+                hook_manager=getattr(self, '_hook_manager', None),
             )
 
             await self._tracer.start_trace(
@@ -1124,24 +1062,20 @@ class ForgeEngine:
                 logger.exception("流式任务执行失败: mission=%s", mission.id)
                 yield {"event": "error", "content": f"执行异常: {e}"}
 
-            # ── OutputGuard: 输出安全检查（PII 脱敏 + 敏感词） ──
-            if final_content and self._output_guard:
-                out_check = self._output_guard.check(final_content)
-                if out_check.has_pii or out_check.has_sensitive_keywords:
-                    warnings = []
-                    if out_check.has_pii:
-                        warnings.append(f"PII 检测: {', '.join(out_check.pii_types)}")
-                    if out_check.has_sensitive_keywords:
-                        kw_violations = [v for v in out_check.violations if v.startswith("敏感关键词")]
-                        warnings.append("；".join(kw_violations))
-                    warning_msg = "\n\n---\n⚠️ 安全提醒: " + "；".join(warnings)
-                    yield {"event": "delta", "content": warning_msg}
-                    logger.warning(
-                        "OutputGuard 检测到风险内容: mission=%s, pii=%s, sensitive=%s",
-                        mission.id, out_check.pii_types, out_check.has_sensitive_keywords,
-                    )
-
+            # ── V23: post_llm Hook — 输出安全检查（整合 OutputGuard） ──
             elapsed = time.time() - start_time
+            if final_content and hasattr(self, '_hook_manager'):
+                from core.hooks import HookContext
+                post_llm_result = self._hook_manager.execute("post_llm", HookContext(
+                    message=msg.content or "",
+                    output_content=final_content,
+                    total_tokens=total_tokens,
+                    elapsed_ms=int(elapsed * 1000),
+                ))
+                if post_llm_result.modified_output:
+                    yield {"event": "delta", "content": post_llm_result.modified_output}
+                if post_llm_result.warning:
+                    logger.warning("post_llm Hook: mission=%s warning=%s", mission.id, post_llm_result.warning)
 
             await self._tracer.end_trace(
                 mission_id=mission.id,

@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core.models import ToolDefinition, ForgeConfig
 from tools.registry import ToolRegistry
 from tools.sandbox import Sandbox, SandboxResult
-from tools.evolution import ToolEvolution, PROMOTION_RULES
+from tools.evolution import ToolEvolution
 from tools.composer import ToolComposer, ComposedTool
 from tools.creator import ToolCreator, DynamicTool
 from tools.mcp_bridge import MCPBridge, MCPTool

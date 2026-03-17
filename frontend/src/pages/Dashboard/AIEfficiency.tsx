@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { fetchDailyUsage, fetchWeeklyUsage, fetchQualityStats, fetchQualityTrend, fetchInsights } from '../../api/analytics'
 import { formatTokenCount } from '../../utils/formatToken'
 import { AlertTriangle, CheckCircle, Info, TrendingUp, Zap, Target, BookOpen } from 'lucide-react'
@@ -122,22 +122,7 @@ export default function AIEfficiency() {
           </h3>
           {weekly.length > 0 ? (
             <div>
-              <div className="flex items-end gap-1 h-32">
-                {weekly.map((d, i) => {
-                  const maxTokens = Math.max(...weekly.map(w => w.tokens), 1)
-                  const h = (d.tokens / maxTokens) * 100
-                  return (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                      <span className="text-[8px] text-text-muted font-mono">{formatTokenCount(d.tokens)}</span>
-                      <div
-                        className="w-full bg-accent/70 rounded-t transition-all duration-300 min-h-[2px]"
-                        style={{ height: `${h}%` }}
-                      />
-                      <span className="text-[9px] text-text-muted">{d.date.slice(5)}</span>
-                    </div>
-                  )
-                })}
-              </div>
+              <WeeklyLineChart data={weekly} />
             </div>
           ) : (
             <p className="text-xs text-text-muted text-center py-4">积累中...</p>
@@ -224,6 +209,116 @@ export default function AIEfficiency() {
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+function WeeklyLineChart({ data }: { data: WeeklyEntry[] }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+
+  useEffect(() => {
+    if (!containerRef.current) return
+    const obs = new ResizeObserver(([e]) => setWidth(e.contentRect.width))
+    obs.observe(containerRef.current)
+    return () => obs.disconnect()
+  }, [])
+
+  // Ensure 7 days: pad missing leading days with 0
+  const padded: WeeklyEntry[] = (() => {
+    if (data.length >= 7) return data.slice(-7)
+    const last = data.length > 0 ? data[data.length - 1].date : new Date().toISOString().slice(0, 10)
+    const end = new Date(last)
+    const result: WeeklyEntry[] = []
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(end)
+      d.setDate(d.getDate() - i)
+      const ds = d.toISOString().slice(0, 10)
+      const existing = data.find(x => x.date === ds)
+      result.push(existing || { date: ds, tokens: 0, count: 0 })
+    }
+    return result
+  })()
+
+  const padL = 6
+  const padR = 6
+  const padT = 28
+  const padB = 20
+  const H = 160
+  const chartW = width - padL - padR
+  const chartH = H - padT - padB
+
+  const maxTokens = Math.max(...padded.map(d => d.tokens), 1)
+  const yMax = Math.ceil(maxTokens * 1.15)
+
+  const points = padded.map((d, i) => ({
+    x: padL + (padded.length > 1 ? (i / (padded.length - 1)) * chartW : chartW / 2),
+    y: padT + chartH - (d.tokens / yMax) * chartH,
+    tokens: d.tokens,
+    date: d.date.slice(5),
+  }))
+
+  const yBottom = padT + chartH
+  // Smooth curve using cubic bezier, clamped to chart bounds
+  const smoothPath = (pts: typeof points) => {
+    if (pts.length < 2) return ''
+    const clampY = (v: number) => Math.min(Math.max(v, padT), yBottom)
+    let d = `M${pts[0].x},${pts[0].y}`
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(i - 1, 0)]
+      const p1 = pts[i]
+      const p2 = pts[i + 1]
+      const p3 = pts[Math.min(i + 2, pts.length - 1)]
+      const tension = 0.3
+      const cp1x = p1.x + (p2.x - p0.x) * tension
+      const cp1y = clampY(p1.y + (p2.y - p0.y) * tension)
+      const cp2x = p2.x - (p3.x - p1.x) * tension
+      const cp2y = clampY(p2.y - (p3.y - p1.y) * tension)
+      d += ` C${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`
+    }
+    return d
+  }
+
+  const linePath = smoothPath(points)
+  const areaPath = linePath
+    ? `${linePath} L${points[points.length - 1].x},${padT + chartH} L${points[0].x},${padT + chartH} Z`
+    : ''
+
+  return (
+    <div ref={containerRef} className="w-full">
+      {width > 0 && (
+        <svg width={width} height={H} className="block">
+          <defs>
+            <linearGradient id="weeklyAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--color-accent, #06b6d4)" stopOpacity={0.2} />
+              <stop offset="100%" stopColor="var(--color-accent, #06b6d4)" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          {/* Horizontal grid lines */}
+          {[0, 0.5, 1].map((ratio, i) => {
+            const y = padT + chartH * (1 - ratio)
+            return <line key={i} x1={padL} y1={y} x2={width - padR} y2={y} stroke="currentColor" className="text-border" strokeWidth={0.5} opacity={0.4} />
+          })}
+          {/* Area */}
+          <path d={areaPath} fill="url(#weeklyAreaGrad)" />
+          {/* Line */}
+          <path d={linePath} fill="none" stroke="var(--color-accent, #06b6d4)" strokeWidth={2} strokeLinecap="round" />
+          {/* Points, values, dates */}
+          {points.map((p, i) => (
+            <g key={i}>
+              <circle cx={p.x} cy={p.y} r={3} fill="var(--color-accent, #06b6d4)" />
+              {p.tokens > 0 && (
+                <text x={p.x} y={p.y - 10} textAnchor="middle" className="fill-text-secondary" fontSize={10} fontFamily="monospace">
+                  {formatTokenCount(p.tokens)}
+                </text>
+              )}
+              <text x={p.x} y={H - 4} textAnchor="middle" className="fill-text-muted" fontSize={10}>
+                {p.date}
+              </text>
+            </g>
+          ))}
+        </svg>
+      )}
     </div>
   )
 }

@@ -134,7 +134,7 @@ function PreviewableFileCard({ file, onPreview }: { file: SoloFileCard; onPrevie
         <a
           href={file.url}
           download={file.filename}
-          className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-primary/40 bg-primary/15 text-primary text-xs font-medium hover:bg-primary/25 transition-colors"
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 transition-colors"
           onClick={(e) => e.stopPropagation()}
           title="下载"
         >
@@ -162,7 +162,7 @@ function DownloadOnlyCard({ file }: { file: SoloFileCard }) {
       <a
         href={file.url}
         download={file.filename}
-        className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-primary/40 bg-primary/15 text-primary text-xs font-medium hover:bg-primary/25 transition-colors"
+        className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 transition-colors"
         onClick={(e) => e.stopPropagation()}
       >
         <Download size={12} />
