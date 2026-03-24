@@ -71,20 +71,37 @@ dashboard:
       name: "广告请求QPS"
       unit: ""
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "ad_request_qps"
+        refresh: "1h"
     - key: "p99_latency"
       name: "P99延迟"
       unit: "ms"
       target: "<100"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "p99_latency"
+        refresh: "1h"
     - key: "service_availability"
       name: "服务可用率"
       unit: "%"
       target: ">99.99"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "service_availability"
+        refresh: "1h"
     - key: "open_bugs"
       name: "待修复Bug"
       unit: ""
       direction: "lower_is_better"
+      source:
+        type: "computed"
 
 knowledge_scope:
   - "系统架构文档"
@@ -92,3 +109,10 @@ knowledge_scope:
   - "OpenRTB协议规范"
   - "运维手册"
   - "代码规范"
+
+onboarding:
+  tip: "解决广告服务性能瓶颈与架构问题"
+  prompts:
+    - "竞价引擎P99延迟超过50ms，帮我分析性能瓶颈在哪里"
+    - "帮我设计一个符合OpenRTB 2.5协议的竞价接口"
+    - "广告服务需要支撑10万QPS，当前架构的限流和降级方案是否完善？"

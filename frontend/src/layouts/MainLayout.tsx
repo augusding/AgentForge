@@ -19,7 +19,6 @@ import TrialBanner from '../components/TrialBanner'
 export default function MainLayout() {
   const { connected } = useWebSocket()
   const { pendingCount } = useApprovalNotify()
-  const agents = useAgentStore(s => s.agents)
   const loadAgents = useAgentStore(s => s.load)
   const loadConfig = useConfigStore(s => s.load)
   const loadStats = useStatsStore(s => s.load)
@@ -38,8 +37,6 @@ export default function MainLayout() {
     loadApprovals()
     loadNotifications()
   }, [])
-
-  const readyAgents = agents.filter(a => a.status !== 'error').length
 
   const location = useLocation()
   // Use first path segment as transition key so sub-routes don't re-animate
@@ -69,8 +66,6 @@ export default function MainLayout() {
 
       <StatusBar
         engineRunning={true}
-        agentReady={readyAgents}
-        agentTotal={agents.length}
         wsConnected={connected}
       />
 

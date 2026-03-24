@@ -642,7 +642,9 @@ class AgentRuntime:
                 from memory.playbook import PersonalPlaybook
                 _pb_agent = mission.target_agent or self.config.agent_id or ""
                 _pb_db = str(self._engine.root_dir / "data" / "memories.db") if hasattr(self, '_engine') and self._engine else "data/memories.db"
-                _pb = PersonalPlaybook(_pb_agent, _pb_db)
+                _pb_user = mission.context.get("user_id", "")
+                _pb_org = mission.context.get("org_id", "")
+                _pb = PersonalPlaybook(_pb_agent, _pb_db, user_id=_pb_user, org_id=_pb_org)
                 _pb_rules = await _pb.get_active_rules()
                 if _pb_rules:
                     playbook_text = _pb.format_for_context(_pb_rules)
@@ -983,7 +985,9 @@ class AgentRuntime:
                 from memory.playbook import PersonalPlaybook
                 _pb_agent = mission.target_agent or self.config.agent_id or ""
                 _pb_db = str(self._engine.root_dir / "data" / "memories.db") if hasattr(self, '_engine') and self._engine else "data/memories.db"
-                _pb = PersonalPlaybook(_pb_agent, _pb_db)
+                _pb_user = mission.context.get("user_id", "")
+                _pb_org = mission.context.get("org_id", "")
+                _pb = PersonalPlaybook(_pb_agent, _pb_db, user_id=_pb_user, org_id=_pb_org)
                 _pb_rules = await _pb.get_active_rules()
                 if _pb_rules:
                     playbook_text = _pb.format_for_context(_pb_rules)
@@ -1140,9 +1144,8 @@ class AgentRuntime:
                     needs_rethink = error_tracker.record_results(tool_results)
 
                     # 通知前端工具结果 + 文件检测（去重）
-                    # 匹配两种模式：1) data/outputs/xxx 或 data\outputs\xxx  2) 纯文件名 xxx.ext
+                    # 只匹配工具返回中的完整路径 data/outputs/xxx
                     _file_pattern = re.compile(r'data[/\\]outputs[/\\]([\w\-./\\]+\.\w+)')
-                    _filename_pattern = re.compile(r'(?:^|[\s:：])([A-Za-z0-9_\u4e00-\u9fff][\w\u4e00-\u9fff\-. ]*\.(?:pdf|xlsx|xls|docx|doc|csv|pptx|png|jpg|txt))', re.MULTILINE)
                     _outputs_dir = Path("data/outputs")
                     for tr in tool_results:
                         yield {
@@ -1153,16 +1156,10 @@ class AgentRuntime:
                         _result_text = tr["result"]
                         _found_files: list[str] = []
 
-                        # 模式1: 完整路径 data/outputs/xxx
+                        # 完整路径匹配 data/outputs/xxx
                         for match in _file_pattern.findall(_result_text):
                             fname = match.replace("\\", "/").split("/")[-1]
                             _found_files.append(fname)
-
-                        # 模式2: 纯文件名，检查是否存在于 data/outputs/
-                        for match in _filename_pattern.findall(_result_text):
-                            fname = match.strip()
-                            if fname not in _found_files and (_outputs_dir / fname).is_file():
-                                _found_files.append(fname)
 
                         # 生成文件卡片
                         for fname in _found_files:
@@ -1475,13 +1472,14 @@ class AgentRuntime:
             except Exception as e:
                 logger.warning("语义记忆检索失败: %s", e)
 
-        # V14: 从 mission context 获取 org_id
+        # V14: 从 mission context 获取 org_id; V7.8: user_id
         org_id = mission.context.get("org_id", "")
+        user_id = mission.context.get("user_id", "")
 
         # 最近的短期记忆
         if self.memory_store and not memories:
             try:
-                recent = await self.memory_store.get_short_term(agent_id, limit=top_k, org_id=org_id)
+                recent = await self.memory_store.get_short_term(agent_id, limit=top_k, org_id=org_id, user_id=user_id)
                 for m in recent:
                     memories.append(m.content)
             except Exception as e:
@@ -1490,7 +1488,7 @@ class AgentRuntime:
         # 长期记忆（高重要度）
         if self.memory_store:
             try:
-                long_term = await self.memory_store.get_long_term(agent_id, limit=2, org_id=org_id)
+                long_term = await self.memory_store.get_long_term(agent_id, limit=2, org_id=org_id, user_id=user_id)
                 for m in long_term:
                     if m.content not in memories:
                         memories.append(m.content)

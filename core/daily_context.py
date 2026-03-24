@@ -26,6 +26,7 @@ DB_PATH = Path(__file__).parent.parent / "data" / "workstation.db"
 _DDL = """
 CREATE TABLE IF NOT EXISTS daily_priorities (
     id          TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL DEFAULT '',
     position_id TEXT NOT NULL,
     date        TEXT NOT NULL,          -- YYYY-MM-DD
     text        TEXT NOT NULL,
@@ -39,6 +40,7 @@ CREATE TABLE IF NOT EXISTS daily_priorities (
 
 CREATE TABLE IF NOT EXISTS daily_schedule (
     id           TEXT PRIMARY KEY,
+    user_id      TEXT NOT NULL DEFAULT '',
     position_id  TEXT NOT NULL,
     date         TEXT NOT NULL,
     time         TEXT NOT NULL,         -- HH:MM
@@ -51,6 +53,7 @@ CREATE TABLE IF NOT EXISTS daily_schedule (
 
 CREATE TABLE IF NOT EXISTS daily_followups (
     id          TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL DEFAULT '',
     position_id TEXT NOT NULL,
     date        TEXT NOT NULL,
     text        TEXT NOT NULL,
@@ -65,12 +68,14 @@ CREATE TABLE IF NOT EXISTS daily_followups (
 
 CREATE TABLE IF NOT EXISTS work_items (
     id           TEXT PRIMARY KEY,
+    user_id      TEXT NOT NULL DEFAULT '',
     position_id  TEXT NOT NULL,
     title        TEXT NOT NULL,
     status       TEXT NOT NULL DEFAULT 'active', -- active | at_risk | blocked | done
     progress_pct INTEGER DEFAULT 0,
     due_date     TEXT DEFAULT '',
     milestone    TEXT DEFAULT '',
+    note         TEXT DEFAULT '',
     tags         TEXT DEFAULT '[]',     -- JSON array
     sort_order   INTEGER DEFAULT 0,
     created_at   TEXT NOT NULL,
@@ -108,6 +113,17 @@ async def _get_db():
         db.row_factory = aiosqlite.Row
         if not _db_initialized:
             await db.executescript(_DDL)
+            # 迁移：给旧表加 user_id 列
+            for table in ("daily_priorities", "daily_schedule", "daily_followups", "work_items"):
+                try:
+                    await db.execute(f"ALTER TABLE {table} ADD COLUMN user_id TEXT NOT NULL DEFAULT ''")
+                except Exception:
+                    pass  # 列已存在
+            # 迁移：给 work_items 加 note 列
+            try:
+                await db.execute("ALTER TABLE work_items ADD COLUMN note TEXT DEFAULT ''")
+            except Exception:
+                pass
             await db.commit()
             _db_initialized = True
         yield db
@@ -134,11 +150,13 @@ async def get_priorities(position_id: str, day: str | None = None) -> list[dict]
 
 
 async def add_priority(position_id: str, text: str, priority: str = "mid",
-                       source: str = "manual", day: str | None = None) -> dict:
+                       source: str = "manual", day: str | None = None,
+                       user_id: str = "") -> dict:
     day = day or _today()
     now = _now()
     row = {
         "id": str(uuid.uuid4()),
+        "user_id": user_id,
         "position_id": position_id,
         "date": day,
         "text": text,
@@ -152,8 +170,8 @@ async def add_priority(position_id: str, text: str, priority: str = "mid",
     async with _get_db() as db:
         await db.execute(
             """INSERT INTO daily_priorities
-               (id,position_id,date,text,priority,done,source,sort_order,created_at,updated_at)
-               VALUES (:id,:position_id,:date,:text,:priority,:done,:source,:sort_order,:created_at,:updated_at)""",
+               (id,user_id,position_id,date,text,priority,done,source,sort_order,created_at,updated_at)
+               VALUES (:id,:user_id,:position_id,:date,:text,:priority,:done,:source,:sort_order,:created_at,:updated_at)""",
             row,
         )
         await db.commit()
@@ -195,11 +213,12 @@ async def get_schedule(position_id: str, day: str | None = None) -> list[dict]:
 
 async def add_schedule(position_id: str, time: str, title: str,
                        duration_min: int = 60, type_: str = "meeting",
-                       day: str | None = None) -> dict:
+                       day: str | None = None, user_id: str = "") -> dict:
     day = day or _today()
     now = _now()
     row = {
         "id": str(uuid.uuid4()),
+        "user_id": user_id,
         "position_id": position_id,
         "date": day,
         "time": time,
@@ -212,8 +231,8 @@ async def add_schedule(position_id: str, time: str, title: str,
     async with _get_db() as db:
         await db.execute(
             """INSERT INTO daily_schedule
-               (id,position_id,date,time,title,duration_min,type,done,created_at)
-               VALUES (:id,:position_id,:date,:time,:title,:duration_min,:type,:done,:created_at)""",
+               (id,user_id,position_id,date,time,title,duration_min,type,done,created_at)
+               VALUES (:id,:user_id,:position_id,:date,:time,:title,:duration_min,:type,:done,:created_at)""",
             row,
         )
         await db.commit()
@@ -241,11 +260,13 @@ async def get_followups(position_id: str, day: str | None = None) -> list[dict]:
 
 async def add_followup(position_id: str, text: str, direction: str = "waiting_them",
                        person: str = "", due_date: str = "",
-                       source: str = "manual", day: str | None = None) -> dict:
+                       source: str = "manual", day: str | None = None,
+                       user_id: str = "") -> dict:
     day = day or _today()
     now = _now()
     row = {
         "id": str(uuid.uuid4()),
+        "user_id": user_id,
         "position_id": position_id,
         "date": day,
         "text": text,
@@ -260,8 +281,8 @@ async def add_followup(position_id: str, text: str, direction: str = "waiting_th
     async with _get_db() as db:
         await db.execute(
             """INSERT INTO daily_followups
-               (id,position_id,date,text,direction,person,due_date,done,source,created_at,updated_at)
-               VALUES (:id,:position_id,:date,:text,:direction,:person,:due_date,:done,:source,:created_at,:updated_at)""",
+               (id,user_id,position_id,date,text,direction,person,due_date,done,source,created_at,updated_at)
+               VALUES (:id,:user_id,:position_id,:date,:text,:direction,:person,:due_date,:done,:source,:created_at,:updated_at)""",
             row,
         )
         await db.commit()
@@ -308,16 +329,19 @@ async def get_work_items(position_id: str) -> list[dict]:
 
 async def add_work_item(position_id: str, title: str, status: str = "active",
                         progress_pct: int = 0, due_date: str = "",
-                        milestone: str = "", tags: list[str] | None = None) -> dict:
+                        milestone: str = "", tags: list[str] | None = None,
+                        note: str = "", user_id: str = "") -> dict:
     now = _now()
     row = {
         "id": str(uuid.uuid4()),
+        "user_id": user_id,
         "position_id": position_id,
         "title": title,
         "status": status,
         "progress_pct": progress_pct,
         "due_date": due_date,
         "milestone": milestone,
+        "note": note,
         "tags": json.dumps(tags or []),
         "sort_order": 0,
         "created_at": now,
@@ -326,8 +350,8 @@ async def add_work_item(position_id: str, title: str, status: str = "active",
     async with _get_db() as db:
         await db.execute(
             """INSERT INTO work_items
-               (id,position_id,title,status,progress_pct,due_date,milestone,tags,sort_order,created_at,updated_at)
-               VALUES (:id,:position_id,:title,:status,:progress_pct,:due_date,:milestone,:tags,:sort_order,:created_at,:updated_at)""",
+               (id,user_id,position_id,title,status,progress_pct,due_date,milestone,note,tags,sort_order,created_at,updated_at)
+               VALUES (:id,:user_id,:position_id,:title,:status,:progress_pct,:due_date,:milestone,:note,:tags,:sort_order,:created_at,:updated_at)""",
             row,
         )
         await db.commit()
@@ -360,30 +384,38 @@ async def delete_work_item(item_id: str) -> bool:
 
 # ── 聚合查询：获取某天完整上下文（单连接顺序查询，避免并发线程冲突）────────────
 
-async def get_full_context(position_id: str, day: str | None = None) -> dict[str, Any]:
+async def get_full_context(position_id: str, day: str | None = None, user_id: str = "") -> dict[str, Any]:
     day = day or _today()
+    # 按 user_id 隔离数据；如果未传 user_id 则回退到 position_id 过滤
+    if user_id:
+        uid_filter = "user_id=?"
+        uid_param = user_id
+    else:
+        uid_filter = "position_id=?"
+        uid_param = position_id
+
     async with _get_db() as db:
         async with db.execute(
-            "SELECT * FROM daily_priorities WHERE position_id=? AND date=? ORDER BY sort_order, created_at",
-            (position_id, day),
+            f"SELECT * FROM daily_priorities WHERE {uid_filter} AND date=? ORDER BY sort_order, created_at",
+            (uid_param, day),
         ) as cur:
             priorities = [dict(r) for r in await cur.fetchall()]
 
         async with db.execute(
-            "SELECT * FROM daily_schedule WHERE position_id=? AND date=? ORDER BY time",
-            (position_id, day),
+            f"SELECT * FROM daily_schedule WHERE {uid_filter} AND date=? ORDER BY time",
+            (uid_param, day),
         ) as cur:
             schedule = [dict(r) for r in await cur.fetchall()]
 
         async with db.execute(
-            "SELECT * FROM daily_followups WHERE position_id=? AND date=? ORDER BY created_at",
-            (position_id, day),
+            f"SELECT * FROM daily_followups WHERE {uid_filter} AND date=? ORDER BY created_at",
+            (uid_param, day),
         ) as cur:
             followups = [dict(r) for r in await cur.fetchall()]
 
         async with db.execute(
-            "SELECT * FROM work_items WHERE position_id=? ORDER BY sort_order, created_at",
-            (position_id,),
+            f"SELECT * FROM work_items WHERE {uid_filter} ORDER BY sort_order, created_at",
+            (uid_param,),
         ) as cur:
             work_items_raw = [dict(r) for r in await cur.fetchall()]
 

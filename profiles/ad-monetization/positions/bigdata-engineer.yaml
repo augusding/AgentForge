@@ -75,19 +75,33 @@ dashboard:
       unit: "%"
       target: ">99"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "pipeline_success_rate"
+        refresh: "1h"
     - key: "data_delay"
       name: "数据延迟"
       unit: "分钟"
       target: "<30"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "data_delay"
+        refresh: "1h"
     - key: "storage_cost"
       name: "存储成本"
       unit: "TB"
       direction: "lower_is_better"
+      source:
+        type: "manual"
     - key: "failed_tasks"
       name: "失败任务数"
       unit: ""
       direction: "lower_is_better"
+      source:
+        type: "computed"
 
 knowledge_scope:
   - "数据仓库模型文档"
@@ -95,3 +109,10 @@ knowledge_scope:
   - "数据字典"
   - "数据质量规则"
   - "Flink/Spark最佳实践"
+
+onboarding:
+  tip: "保障数据Pipeline稳定与数据质量"
+  prompts:
+    - "昨天有3个离线任务失败，帮我排查原因和修复方案"
+    - "广告归因数据的DWD层表结构如何设计更合理？"
+    - "实时特征计算的Flink任务延迟超过5分钟，如何优化？"

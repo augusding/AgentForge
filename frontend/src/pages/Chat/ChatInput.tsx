@@ -1,9 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { Paperclip, SendHorizontal, Mic, MicOff, Globe, Zap, LayoutDashboard, ShieldAlert, Sparkles, Wrench, ChevronRight } from 'lucide-react'
+import { Paperclip, SendHorizontal, Mic, Globe, LayoutDashboard, ShieldAlert, Sparkles, Wrench, ChevronRight } from 'lucide-react'
 import SmartToolBar from './SmartToolBar'
 import ToolInputPanel from './ToolInputPanel'
 import AttachmentChip from './AttachmentChip'
-import WorkflowGeneratorModal from './WorkflowGeneratorModal'
+import VoiceRecorderPanel from './VoiceRecorderPanel'
 import toast from 'react-hot-toast'
 import { uploadFile } from '../../api/chat'
 import type { FileAttachment } from '../../types/chat'
@@ -27,75 +27,11 @@ interface Props {
 export default function ChatInput({ onSend, disabled, placeholder, prefillPrompt, onPrefillConsumed }: Props) {
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState<FileAttachment[]>([])
-  const [isListening, setIsListening] = useState(false)
+  const [showVoicePanel, setShowVoicePanel] = useState(false)
   const [activeSmartTool, setActiveSmartTool] = useState<string | null>(null)
   const [webSearch, setWebSearch] = useState(false)
-  const [showWfGenerator, setShowWfGenerator] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const recognitionRef = useRef<any>(null)
-
-  // ── Web Speech API ──
-  const SpeechRecognition = typeof window !== 'undefined'
-    ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-    : null
-
-  const toggleVoice = useCallback(() => {
-    if (!SpeechRecognition) {
-      toast.error('当前浏览器不支持语音输入')
-      return
-    }
-
-    if (isListening) {
-      recognitionRef.current?.stop()
-      setIsListening(false)
-      return
-    }
-
-    const recognition = new SpeechRecognition()
-    recognition.lang = 'zh-CN'
-    recognition.interimResults = true
-    recognition.continuous = true
-    recognition.maxAlternatives = 1
-    recognitionRef.current = recognition
-
-    let finalTranscript = ''
-
-    recognition.onresult = (event: any) => {
-      let interim = ''
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript
-        if (event.results[i].isFinal) {
-          finalTranscript += transcript
-        } else {
-          interim = transcript
-        }
-      }
-      setText(prev => {
-        const base = prev.replace(/\u200B.*$/, '')
-        return finalTranscript ? base + finalTranscript : base + (interim ? '\u200B' + interim : '')
-      })
-    }
-
-    recognition.onerror = (event: any) => {
-      if (event.error !== 'aborted') {
-        toast.error(`语音识别错误: ${event.error === 'not-allowed' ? '请允许麦克风权限' : event.error}`)
-      }
-      setIsListening(false)
-    }
-
-    recognition.onend = () => {
-      setIsListening(false)
-      setText(prev => prev.replace(/\u200B/g, ''))
-    }
-
-    recognition.start()
-    setIsListening(true)
-  }, [isListening, SpeechRecognition])
-
-  useEffect(() => {
-    return () => { recognitionRef.current?.stop() }
-  }, [])
 
   // Prefill from workstation AI quick actions
   useEffect(() => {
@@ -324,6 +260,7 @@ export default function ChatInput({ onSend, disabled, placeholder, prefillPrompt
             <ChevronRight size={10} className={`transition-transform ${showTools ? 'rotate-90' : ''}`} />
           </button>
         </div>
+
       </div>
 
       {/* 实用工具展开区 — 两种状态：未选工具→显示工具列表，已选工具→显示输入面板 */}
@@ -357,6 +294,17 @@ export default function ChatInput({ onSend, disabled, placeholder, prefillPrompt
       )}
 
       <div className="flex items-end gap-2 relative px-4">
+        {/* Voice recorder floating panel */}
+        {showVoicePanel && (
+          <VoiceRecorderPanel
+            onConfirm={(text) => {
+              setText(prev => prev ? prev + text : text)
+              setShowVoicePanel(false)
+              textareaRef.current?.focus()
+            }}
+            onClose={() => setShowVoicePanel(false)}
+          />
+        )}
         {/* Text input */}
         <textarea
           ref={textareaRef}
@@ -379,16 +327,6 @@ export default function ChatInput({ onSend, disabled, placeholder, prefillPrompt
           onChange={handleFileSelect}
           className="hidden"
         />
-
-        {/* 工作流中心：AI 生成 + 执行已有工作流 */}
-        <button
-          onClick={() => setShowWfGenerator(true)}
-          className="flex items-center gap-1.5 px-2.5 h-10 rounded-sm transition-colors shrink-0 text-xs font-medium text-text-muted hover:text-accent hover:bg-accent/10 border border-transparent"
-          title="工作流中心：创建或执行工作流"
-        >
-          <Zap size={14} />
-          <span>工作流</span>
-        </button>
 
         {/* Web search toggle */}
         <button
@@ -419,19 +357,17 @@ export default function ChatInput({ onSend, disabled, placeholder, prefillPrompt
         </button>
 
         {/* Voice input */}
-        {SpeechRecognition && (
-          <button
-            onClick={toggleVoice}
-            className={`h-10 w-10 flex items-center justify-center rounded-sm transition-colors shrink-0 ${
-              isListening
-                ? 'text-red-500 bg-red-500/10 animate-pulse'
-                : 'text-text-muted hover:text-text hover:bg-surface-hover'
-            }`}
-            title={isListening ? '停止语音输入' : '语音输入'}
-          >
-            {isListening ? <MicOff size={18} /> : <Mic size={18} />}
-          </button>
-        )}
+        <button
+          onClick={() => setShowVoicePanel(v => !v)}
+          className={`h-10 w-10 flex items-center justify-center rounded-sm transition-colors shrink-0 ${
+            showVoicePanel
+              ? 'text-red-500 bg-red-500/10'
+              : 'text-text-muted hover:text-text hover:bg-surface-hover'
+          }`}
+          title={showVoicePanel ? '关闭录音' : '语音输入'}
+        >
+          <Mic size={18} />
+        </button>
 
         {/* Send */}
         <button
@@ -452,11 +388,6 @@ export default function ChatInput({ onSend, disabled, placeholder, prefillPrompt
         </button>
       </div>
 
-      {/* AI Workflow Generator Modal */}
-      <WorkflowGeneratorModal
-        open={showWfGenerator}
-        onClose={() => setShowWfGenerator(false)}
-      />
     </div>
   )
 }

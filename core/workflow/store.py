@@ -28,7 +28,9 @@ CREATE TABLE IF NOT EXISTS workflows (
     data TEXT NOT NULL,
     active INTEGER DEFAULT 0,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    org_id TEXT DEFAULT '',
+    user_id TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS workflow_executions (
@@ -39,6 +41,8 @@ CREATE TABLE IF NOT EXISTS workflow_executions (
     trigger_data TEXT DEFAULT '{}',
     started_at TEXT NOT NULL,
     ended_at TEXT DEFAULT '',
+    user_id TEXT DEFAULT '',
+    org_id TEXT DEFAULT '',
     FOREIGN KEY (workflow_id) REFERENCES workflows(id)
 );
 
@@ -86,7 +90,26 @@ class WorkflowStore:
         self._db.row_factory = aiosqlite.Row
         await self._db.executescript(CREATE_SQL)
         await self._db.commit()
+        # 迁移: 为已有表添加 org_id/user_id 列（幂等）
+        await self._migrate_add_isolation_columns()
         logger.info("WorkflowStore initialized: %s", self.db_path)
+
+    async def _migrate_add_isolation_columns(self) -> None:
+        """向已有的 workflows/workflow_executions 表添加 org_id, user_id 列。"""
+        assert self._db
+        for table, cols in [
+            ("workflows", ["org_id", "user_id"]),
+            ("workflow_executions", ["org_id", "user_id"]),
+        ]:
+            existing = await self._db.execute_fetchall(f"PRAGMA table_info({table})")
+            existing_names = {r["name"] for r in existing}
+            for col in cols:
+                if col not in existing_names:
+                    await self._db.execute(
+                        f"ALTER TABLE {table} ADD COLUMN {col} TEXT DEFAULT ''"
+                    )
+                    logger.info("Migration: added %s.%s column", table, col)
+        await self._db.commit()
 
     async def close(self) -> None:
         if self._db:
@@ -94,12 +117,34 @@ class WorkflowStore:
 
     # ── Workflow CRUD ────────────────────────────────────
 
-    async def list_workflows(self) -> list[dict[str, Any]]:
+    async def list_workflows(self, org_id: str = "", user_id: str = "") -> list[dict[str, Any]]:
         assert self._db
-        rows = await self._db.execute_fetchall(
-            "SELECT id, name, description, active, created_at, updated_at FROM workflows ORDER BY updated_at DESC"
-        )
+        sql = "SELECT id, name, description, active, created_at, updated_at, org_id, user_id FROM workflows"
+        conditions: list[str] = []
+        params: list[str] = []
+        if org_id:
+            conditions.append("(org_id = ? OR org_id = '')")
+            params.append(org_id)
+        if user_id:
+            conditions.append("(user_id = ? OR user_id = '')")
+            params.append(user_id)
+        if conditions:
+            sql += " WHERE " + " AND ".join(conditions)
+        sql += " ORDER BY updated_at DESC"
+        rows = await self._db.execute_fetchall(sql, tuple(params))
         result = []
+        # 单独查 data 字段提取节点数（data 是 JSON，只取 nodes 长度）
+        data_rows = await self._db.execute_fetchall(
+            "SELECT id, data FROM workflows",
+        )
+        node_counts: dict[str, int] = {}
+        for dr in data_rows:
+            try:
+                d = json.loads(dr["data"])
+                node_counts[dr["id"]] = len(d.get("nodes", []))
+            except Exception:
+                node_counts[dr["id"]] = 0
+
         for row in rows:
             result.append({
                 "id": row["id"],
@@ -108,6 +153,9 @@ class WorkflowStore:
                 "active": bool(row["active"]),
                 "createdAt": row["created_at"],
                 "updatedAt": row["updated_at"],
+                "orgId": row["org_id"] if "org_id" in row.keys() else "",
+                "userId": row["user_id"] if "user_id" in row.keys() else "",
+                "nodeCount": node_counts.get(row["id"], 0),
             })
         return result
 
@@ -129,7 +177,9 @@ class WorkflowStore:
         wf.updated_at = r["updated_at"]
         return wf
 
-    async def save_workflow(self, workflow: Workflow) -> Workflow:
+    async def save_workflow(
+        self, workflow: Workflow, org_id: str = "", user_id: str = "",
+    ) -> Workflow:
         assert self._db
         now = _now()
         if not workflow.created_at:
@@ -138,10 +188,10 @@ class WorkflowStore:
 
         data_json = json.dumps(workflow.to_dict(), ensure_ascii=False)
 
-        # Upsert
+        # Upsert（保留已有的 org_id/user_id，新建时写入）
         await self._db.execute(
-            """INSERT INTO workflows (id, name, description, data, active, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)
+            """INSERT INTO workflows (id, name, description, data, active, created_at, updated_at, org_id, user_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(id) DO UPDATE SET
                  name=excluded.name,
                  description=excluded.description,
@@ -149,7 +199,8 @@ class WorkflowStore:
                  active=excluded.active,
                  updated_at=excluded.updated_at""",
             (workflow.id, workflow.name, workflow.description,
-             data_json, int(workflow.active), workflow.created_at, workflow.updated_at),
+             data_json, int(workflow.active), workflow.created_at, workflow.updated_at,
+             org_id, user_id),
         )
         await self._db.commit()
         return workflow
@@ -171,12 +222,14 @@ class WorkflowStore:
         status: str,
         data: dict | None = None,
         trigger_data: dict | None = None,
+        user_id: str = "",
+        org_id: str = "",
     ) -> None:
         assert self._db
         now = _now()
         await self._db.execute(
-            """INSERT INTO workflow_executions (id, workflow_id, status, data, trigger_data, started_at, ended_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)
+            """INSERT INTO workflow_executions (id, workflow_id, status, data, trigger_data, started_at, ended_at, user_id, org_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(id) DO UPDATE SET
                  status=excluded.status,
                  data=excluded.data,
@@ -184,7 +237,8 @@ class WorkflowStore:
             (execution_id, workflow_id, status,
              json.dumps(data or {}, ensure_ascii=False),
              json.dumps(trigger_data or {}, ensure_ascii=False),
-             now, now if status in ("completed", "failed") else ""),
+             now, now if status in ("completed", "failed") else "",
+             user_id, org_id),
         )
         await self._db.commit()
 

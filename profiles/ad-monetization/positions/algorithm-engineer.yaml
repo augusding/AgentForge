@@ -76,24 +76,46 @@ dashboard:
       unit: ""
       target: ">0.78"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "ctr_auc"
+        refresh: "1h"
     - key: "cvr_auc"
       name: "CVR模型AUC"
       unit: ""
       target: ">0.72"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "cvr_auc"
+        refresh: "1h"
     - key: "model_latency_p99"
       name: "推理延迟P99"
       unit: "ms"
       target: "<20"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "model_latency_p99"
+        refresh: "1h"
     - key: "online_experiments"
       name: "在线实验数"
       unit: ""
+      source:
+        type: "manual"
     - key: "calibration_error"
       name: "校准误差"
       unit: "%"
       target: "<5"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "calibration_error"
+        refresh: "1h"
 
 knowledge_scope:
   - "模型架构文档"
@@ -101,3 +123,10 @@ knowledge_scope:
   - "实验记录库"
   - "论文阅读笔记"
   - "训练配置规范"
+
+onboarding:
+  tip: "加速模型迭代与特征工程分析"
+  prompts:
+    - "CTR模型的AUC停滞在0.76，帮我分析特征重要性找提升方向"
+    - "新增用户兴趣Embedding特征后，离线指标如何评估？"
+    - "训练Pipeline的样本分布是否有偏，校准误差在合理范围内吗？"

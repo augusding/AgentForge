@@ -32,11 +32,16 @@ export default function Chat() {
   const positionName = home?.position?.display_name || ''
   const positionPersonality = (home?.assistant as any)?.personality || ''
   const knowledgeScope: string[] = home?.knowledge_scope || []
+  const onboarding = home?.onboarding
 
   const [showClearConfirm, setShowClearConfirm] = useState(false)
 
   const syncFromServer = useChatStore(s => s.syncFromServer)
   const loadFeedbacks = useChatStore(s => s.loadFeedbacks)
+  const loadHome = useWorkstationStore(s => s.loadHome)
+
+  // Ensure workstation home data is loaded (position info for chat context)
+  useEffect(() => { if (!home) loadHome() }, [home, loadHome])
 
   // Sync messages and feedbacks from server on mount
   useEffect(() => {
@@ -59,7 +64,6 @@ export default function Chat() {
     const state = location.state as { prefillPrompt?: string } | null
     if (state?.prefillPrompt) {
       setPrefillPrompt(state.prefillPrompt)
-      // Clear state so refresh doesn't re-trigger
       window.history.replaceState({}, '')
     }
   }, [location.state])
@@ -101,7 +105,6 @@ export default function Chat() {
 
   const handleSend = useCallback((content: string, targetAgent?: string, attachments?: FileAttachment[], webSearch?: boolean) => {
     const allAttachments = [...(attachments || []), ...droppedAttachments.filter(a => !a.uploading && !a.error)]
-    // V7: no targetAgent — position context injected by backend
     send(content, undefined, allAttachments.length > 0 ? allAttachments : undefined, webSearch)
     setDroppedAttachments([])
   }, [send, droppedAttachments])
@@ -114,11 +117,11 @@ export default function Chat() {
   const pendingApprovals = approvals.filter(a => a.status === 'pending')
 
   return (
-    <div className="flex h-[calc(100vh-56px-36px)] -m-3 md:-m-6 bg-surface">
+    <div className="chat-page-root flex bg-bg">
       {/* Center: Header + Messages + Input */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header bar */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-bg">
+        <div className="shrink-0 flex items-center justify-between px-4 py-2.5 border-b border-border">
           <div className="flex items-center gap-2">
             <Bot size={16} className="text-accent" />
             <h2 className="text-sm font-semibold text-text">
@@ -161,6 +164,7 @@ export default function Chat() {
           positionName={positionName}
           positionPersonality={positionPersonality}
           knowledgeScope={knowledgeScope}
+          onboarding={onboarding}
         />
         <ChatInput
           onSend={handleSend}

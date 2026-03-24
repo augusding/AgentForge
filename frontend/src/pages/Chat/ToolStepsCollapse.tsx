@@ -19,7 +19,7 @@ export default function ToolStepsCollapse({ tools, isStreaming }: Props) {
     <div className="mb-2">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-hover/50 hover:bg-surface-hover transition-colors w-full text-left"
+        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors w-full text-left"
       >
         {hasRunning
           ? <Loader2 size={14} className="text-accent animate-spin shrink-0" />

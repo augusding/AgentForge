@@ -29,6 +29,7 @@ class PositionMetric:
     direction: str = ""  # higher_is_better / lower_is_better
     value: float | None = None  # runtime value
     change: float | None = None  # vs previous period
+    source: dict | None = None   # 数据来源配置 {type, endpoint?, query?, refresh?}
 
 
 
@@ -71,6 +72,10 @@ class PositionTemplate:
     # ── V22: Skill 配置 ──
     default_skills: list[str] = field(default_factory=list)
     skills_enabled: bool = True
+
+    # ── V24: 新手引导（千岗千面） ──
+    onboarding: dict = field(default_factory=dict)
+    # {tip: str, prompts: [str], steps?: [{title, desc, action?}]}
 
     def to_dict(self) -> dict:
         """序列化为 YAML 兼容的 dict（inverse of _parse_position）"""
@@ -145,12 +150,14 @@ class PositionTemplate:
                 {
                     "key": m.key, "name": m.name, "unit": m.unit,
                     "target": m.target, "direction": m.direction,
+                    **({"source": m.source} if m.source else {}),
                 }
                 for m in self.dashboard_metrics
             ],
             "knowledge_scope": self.knowledge_scope,
             "default_skills": self.default_skills,
             "skills_enabled": self.skills_enabled,
+            "onboarding": self.onboarding,
         }
 
     @property
@@ -224,6 +231,7 @@ class WorkstationEngine:
                 unit=m.get("unit", ""),
                 target=m.get("target", ""),
                 direction=m.get("direction", ""),
+                source=m.get("source"),
             ))
 
         return PositionTemplate(
@@ -249,6 +257,7 @@ class WorkstationEngine:
             knowledge_scope=data.get("knowledge_scope", []),
             default_skills=data.get("default_skills", []),
             skills_enabled=data.get("skills_enabled", True),
+            onboarding=data.get("onboarding", {}),
         )
 
     def get_position(self, industry: str, position_id: str) -> PositionTemplate | None:
@@ -342,6 +351,7 @@ class WorkstationEngine:
             ],
             "tools": position.tools,
             "knowledge_scope": position.knowledge_scope,
+            "onboarding": position.onboarding,
         }
 
     def get_chat_context(self, position: PositionTemplate) -> dict:

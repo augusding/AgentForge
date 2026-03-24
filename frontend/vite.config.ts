@@ -11,7 +11,7 @@ export default defineConfig({
     port: 3001,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.2:8080',
+        target: 'http://127.0.0.1:8080',
         changeOrigin: true,
         timeout: 300000,       // 5 分钟（Agent 工具循环可能很耗时）
         proxyTimeout: 300000,

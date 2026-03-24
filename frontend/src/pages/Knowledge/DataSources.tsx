@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Plus, RefreshCw, Trash2, CheckCircle, XCircle, AlertCircle,
   Clock, FolderOpen, Database, ChevronDown, ChevronUp, Play, Loader2,
-  BookOpen, FileText, MessageCircle, Upload, X, File, Check,
+  BookOpen, FileText, MessageCircle, Upload, X, File, Check, BarChart3,
 } from 'lucide-react'
 import StatusBadge from '../../components/StatusBadge'
 import ConfirmDialog from '../../components/ConfirmDialog'
@@ -37,6 +37,7 @@ const SYNC_STATUS_LABEL: Record<string, string> = {
 const CONNECTOR_ICONS: Record<string, typeof FolderOpen> = {
   folder: FolderOpen,
   database: Database,
+  metric_api: BarChart3,
   feishu: BookOpen,
   confluence: FileText,
   dingtalk: MessageCircle,
@@ -46,6 +47,7 @@ const CONNECTOR_ICONS: Record<string, typeof FolderOpen> = {
 const CONNECTOR_TYPE_LABELS: Record<string, string> = {
   folder: '文件夹',
   database: '数据库',
+  metric_api: '指标 API',
   feishu: '飞书文档',
   confluence: 'Confluence',
   dingtalk: '钉钉文档',
@@ -783,17 +785,10 @@ export default function DataSources() {
       {/* 添加按钮 */}
       {createMode === 'none' && (
         <div className="mb-4 flex items-center gap-2">
-          <button
-            onClick={() => setCreateMode('import')}
-            className="flex items-center gap-1.5 px-4 py-2 bg-accent text-white text-sm font-medium rounded-lg hover:bg-accent/90 transition-colors"
-          >
-            <FolderOpen size={16} />
-            批量导入文档
-          </button>
           {connectorTypes.length > 0 && (
             <button
               onClick={() => setCreateMode('connector')}
-              className="flex items-center gap-1.5 px-4 py-2 bg-bg border border-border text-text text-sm rounded-lg hover:bg-surface-hover transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 bg-accent text-white text-sm font-medium rounded-lg hover:bg-accent/90 transition-colors"
             >
               <Plus size={16} />
               添加数据源
@@ -807,7 +802,7 @@ export default function DataSources() {
         <EmptyState
           variant="empty"
           title="暂无数据源"
-          description="批量导入文档或添加数据库连接，构建企业知识库"
+          description="添加数据库连接，构建企业知识库"
         />
       ) : (
         <div className="space-y-3">

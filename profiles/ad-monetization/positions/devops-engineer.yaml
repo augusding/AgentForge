@@ -70,24 +70,43 @@ dashboard:
       unit: "%"
       target: ">99.99"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "service_availability"
+        refresh: "1h"
     - key: "active_alerts"
       name: "活跃告警"
       unit: ""
       direction: "lower_is_better"
+      source:
+        type: "computed"
     - key: "deploy_success_rate"
       name: "发布成功率"
       unit: "%"
       target: ">98"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "deploy_success_rate"
+        refresh: "1h"
     - key: "mttr"
       name: "平均恢复时间"
       unit: "分钟"
       target: "<15"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "mttr"
+        refresh: "1h"
     - key: "infra_cost"
       name: "基础设施成本"
       unit: "万元/月"
       direction: "lower_is_better"
+      source:
+        type: "manual"
 
 knowledge_scope:
   - "运维手册"
@@ -95,3 +114,10 @@ knowledge_scope:
   - "监控告警规则"
   - "发布流程SOP"
   - "架构拓扑图"
+
+onboarding:
+  tip: "保障广告系统稳定运行与快速发布"
+  prompts:
+    - "当前有哪些活跃告警需要关注，是否存在告警风暴？"
+    - "本次发布的灰度策略和回滚方案是否完备？"
+    - "广告服务的容量水位如何，是否需要提前扩容应对流量高峰？"

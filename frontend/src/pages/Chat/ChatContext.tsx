@@ -18,7 +18,7 @@ export default function ChatContext() {
 
   if (collapsed) {
     return (
-      <div className="hidden md:flex w-8 h-full flex-col items-center border-l border-border bg-bg shrink-0">
+      <div className="hidden md:flex w-8 flex-col items-center border-l border-border bg-bg shrink-0">
         <button
           onClick={() => setCollapsed(false)}
           className="mt-3 p-1 text-text-muted hover:text-text transition-colors"
@@ -31,7 +31,7 @@ export default function ChatContext() {
   }
 
   return (
-    <div className="hidden md:flex w-[320px] h-full bg-bg border-l border-border flex-col shrink-0">
+    <div className="hidden md:flex w-[320px] bg-bg border-l border-border flex-col shrink-0">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-3 border-b border-border">
         <div className="flex gap-1">

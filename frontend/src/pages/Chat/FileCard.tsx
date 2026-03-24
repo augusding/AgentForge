@@ -78,7 +78,7 @@ function ImageFileCard({ file, onPreview }: { file: SoloFileCard; onPreview: () 
   const previewUrl = getPreviewUrl(file)
   return (
     <div
-      className="relative group rounded-lg overflow-hidden border border-border bg-surface cursor-pointer hover:shadow-md transition-all"
+      className="relative group rounded-lg overflow-hidden border border-white/10 bg-white/5 cursor-pointer hover:shadow-md transition-all"
       style={{ maxWidth: '320px' }}
       onClick={onPreview}
     >
@@ -112,7 +112,7 @@ function ImageFileCard({ file, onPreview }: { file: SoloFileCard; onPreview: () 
 function PreviewableFileCard({ file, onPreview }: { file: SoloFileCard; onPreview: () => void }) {
   const borderColor = getBorderColor(file.type)
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 rounded-lg border border-border border-l-4 ${borderColor} bg-surface hover:bg-surface-hover transition-colors`}>
+    <div className={`flex items-center gap-3 px-4 py-3 rounded-lg border border-white/10 border-l-4 ${borderColor} bg-white/5 hover:bg-white/10 transition-colors`}>
       <div className="shrink-0">
         {getFileIcon(file.type, 24)}
       </div>
@@ -149,7 +149,7 @@ function PreviewableFileCard({ file, onPreview }: { file: SoloFileCard; onPrevie
 // ── 不可预览文件卡片（仅下载） ──
 function DownloadOnlyCard({ file }: { file: SoloFileCard }) {
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border bg-surface hover:bg-surface-hover transition-colors">
+    <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 transition-colors">
       <div className="shrink-0">
         {getFileIcon(file.type)}
       </div>

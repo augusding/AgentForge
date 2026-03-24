@@ -1,8 +1,8 @@
 import client from './client'
-import type { WorkstationHome, PositionInfo, FocusItem, LiveFeedEvent, InsightItem } from '../types/workstation'
+import type { WorkstationHome, PositionInfo, FocusItem, LiveFeedEvent, InsightItem, TimeRange, AggregatedFeedData } from '../types/workstation'
 
 export async function fetchWorkstationHome(): Promise<WorkstationHome> {
-  return client.get('/workstation/home')
+  return client.get('/workstation/home', { _silent: true } as any)
 }
 
 export async function fetchPositions(): Promise<PositionInfo[]> {
@@ -147,14 +147,18 @@ export async function deleteWorkItem(id: string): Promise<void> {
 
 // ── V19: 智能驾驶舱 API ──────────────────────────────────
 
-export async function fetchFocusItems(): Promise<FocusItem[]> {
-  const data: any = await client.get('/workstation/focus')
+export async function fetchFocusItems(range: TimeRange = 'today'): Promise<FocusItem[]> {
+  const data: any = await client.get(`/workstation/focus?range=${range}`, { _silent: true } as any)
   return data.focus_items
 }
 
-export async function fetchLiveFeed(limit = 30): Promise<LiveFeedEvent[]> {
-  const data: any = await client.get(`/workstation/live-feed?limit=${limit}`)
+export async function fetchLiveFeed(limit = 30, range: TimeRange = 'today'): Promise<LiveFeedEvent[]> {
+  const data: any = await client.get(`/workstation/live-feed?limit=${limit}&range=${range}`, { _silent: true } as any)
   return data.events
+}
+
+export async function fetchLiveFeedAggregated(range: 'week' | 'month'): Promise<AggregatedFeedData> {
+  return client.get(`/workstation/live-feed?range=${range}`, { _silent: true } as any)
 }
 
 export async function dismissEvent(eventId: string): Promise<void> {
@@ -170,9 +174,31 @@ export async function recordSignal(signal: {
   await client.post('/workstation/signals', signal)
 }
 
-export async function fetchInsights(): Promise<InsightItem[]> {
-  const data: any = await client.get('/workstation/insights')
+export async function fetchInsights(range: TimeRange = 'today'): Promise<InsightItem[]> {
+  const data: any = await client.get(`/workstation/insights?range=${range}`)
   return data.insights
+}
+
+export interface PeriodStats {
+  period: string
+  start_date: string
+  usage: {
+    total_sessions: number
+    total_tokens: number
+    total_messages: number
+    by_capability: Record<string, { tokens: number; count: number }>
+    daily_trend: { date: string; count: number; tokens: number }[]
+  }
+  events: { total: number; by_type: Record<string, number> }
+  feedback: { up: number; down: number }
+  patterns: { new_count: number; total_count: number }
+  playbook: { active_rules: number; new_rules: number }
+  peak_hours: { hour: number; count: number }[]
+}
+
+export async function fetchPeriodStats(range: 'week' | 'month'): Promise<PeriodStats> {
+  const data: any = await client.get(`/workstation/insights?range=${range}`)
+  return data.period_stats
 }
 
 // ── 风险推理 ─────────────────────────────────────────
@@ -198,6 +224,14 @@ export interface RisksResponse {
 
 export async function fetchRisks(): Promise<RisksResponse> {
   return client.get('/workstation/risks')
+}
+
+// ── V24: 统一洞察 API ──────────────────────────────────
+
+import type { UnifiedInsightsResponse } from '../types/workstation'
+
+export async function fetchUnifiedInsights(): Promise<UnifiedInsightsResponse> {
+  return client.get('/workstation/insights-v2', { _silent: true } as any)
 }
 
 // ── AI 学习透明度 ──────────────────────────────────────

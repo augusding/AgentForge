@@ -183,6 +183,8 @@ class MemoryRetriever:
             distances = results["distances"][0] if results["distances"] else [0.0] * len(ids)
             metadatas = results["metadatas"][0] if results["metadatas"] else [{}] * len(ids)
 
+            from datetime import datetime
+
             for i in range(len(ids)):
                 meta = metadatas[i]
                 raw_distance = distances[i]
@@ -190,6 +192,9 @@ class MemoryRetriever:
                 # V3.2: 来源权重 — 主动写入的记忆在排序中获得加权
                 source = meta.get("source", "auto_extract")
                 source_weight = 0.7 if source == "agent_initiative" else 1.0
+                # V24: 蒸馏记忆额外加权
+                if source == "conversation_distillation":
+                    source_weight = 0.6
 
                 # V3.2: 重要度权重
                 imp_label = meta.get("importance_label", "medium")
@@ -197,8 +202,17 @@ class MemoryRetriever:
                     "low": 1.0, "medium": 0.9, "high": 0.8, "critical": 0.7
                 }.get(imp_label, 0.9)
 
-                # weighted_distance: 越小越好（乘以<1的系数使距离变小=优先级更高）
-                weighted_distance = raw_distance * source_weight * importance_weight
+                # V24: 时效衰减 — 每天增加 0.5% 距离惩罚，30 天 ≈ 15% 惩罚
+                time_decay = 1.0
+                created_at = meta.get("created_at", "")
+                if created_at:
+                    try:
+                        days_old = (datetime.now() - datetime.fromisoformat(created_at)).days
+                        time_decay = 1.0 + max(days_old, 0) * 0.005
+                    except (ValueError, TypeError):
+                        pass
+
+                weighted_distance = raw_distance * source_weight * importance_weight * time_decay
 
                 output.append({
                     "id": ids[i],
@@ -211,11 +225,53 @@ class MemoryRetriever:
             # V3.2: 按加权距离重排序
             output.sort(key=lambda x: x["weighted_distance"])
 
+            # V24: MMR 去重 — 移除与已选结果高度相似的候选
+            if len(output) > 1:
+                output = self._mmr_filter(output, top_k)
+
         logger.debug(
             "语义检索: agent=%s query='%s' results=%d",
             agent_id, query[:30], len(output),
         )
         return output
+
+    @staticmethod
+    def _mmr_filter(candidates: list[dict], top_k: int, lambda_: float = 0.7) -> list[dict]:
+        """
+        V24: MMR（最大边际相关性）去重。
+
+        迭代选择：优先选相关度高 + 与已选结果不重复的候选。
+        使用字符级 Jaccard 相似度（轻量，不需要额外 embedding）。
+        """
+        if len(candidates) <= top_k:
+            return candidates
+
+        def _char_sim(a: str, b: str) -> float:
+            sa, sb = set(a), set(b)
+            if not sa or not sb:
+                return 0.0
+            return len(sa & sb) / len(sa | sb)
+
+        selected: list[dict] = [candidates[0]]
+        remaining = candidates[1:]
+
+        while len(selected) < top_k and remaining:
+            best_idx = 0
+            best_score = -1.0
+            for i, cand in enumerate(remaining):
+                # 相关度分（距离越小越好，转为越大越好）
+                relevance = 1.0 / (1.0 + cand["weighted_distance"])
+                # 与已选结果的最大相似度
+                max_sim = max(_char_sim(cand["content"], s["content"]) for s in selected)
+                # MMR 分数
+                mmr = lambda_ * relevance - (1 - lambda_) * max_sim
+                if mmr > best_score:
+                    best_score = mmr
+                    best_idx = i
+
+            selected.append(remaining.pop(best_idx))
+
+        return selected
 
     # ── 删除 ──────────────────────────────────────────────
 

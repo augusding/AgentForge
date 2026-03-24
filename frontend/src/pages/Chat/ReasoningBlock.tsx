@@ -37,10 +37,10 @@ export default function ReasoningBlock({ content, phase, isStreaming = false }: 
     <div className="mb-2">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-50 hover:bg-violet-100 transition-colors w-full text-left"
+        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-500/10 hover:bg-violet-500/15 transition-colors w-full text-left"
       >
         <Sparkles size={14} className="text-violet-500 shrink-0" />
-        <span className="text-sm font-medium text-violet-700">
+        <span className="text-sm font-medium text-violet-400">
           {label}
         </span>
         {isStreaming && (

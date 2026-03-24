@@ -426,6 +426,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           tokens_used: data.tokens_used,
           duration_ms: data.duration_ms,
           ...(data.citations?.length ? { citations: data.citations } : {}),
+          ...(data.skill ? { skill: data.skill } : {}),
         })
         set(state => {
           persistMessages(state.messages)

@@ -1,14 +1,10 @@
 interface Props {
   engineRunning?: boolean
-  agentReady?: number
-  agentTotal?: number
   wsConnected?: boolean
 }
 
 export default function StatusBar({
   engineRunning = true,
-  agentReady = 0,
-  agentTotal = 0,
   wsConnected = false,
 }: Props) {
   return (
@@ -21,13 +17,6 @@ export default function StatusBar({
         />
         <span>{engineRunning ? 'Engine Running' : 'Engine Offline'}</span>
       </div>
-
-      <span className="text-border">|</span>
-
-      {/* Agent count */}
-      <span>
-        Agents: {agentReady}/{agentTotal} Ready
-      </span>
 
       <span className="text-border">|</span>
 

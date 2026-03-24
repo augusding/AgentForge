@@ -5,6 +5,8 @@ Agent 在工作中积累的经验规则。不修改 Soul（核心身份），
 而是作为 Soul 的"实战补丁"注入 Level 2 上下文。
 
 Soul 定义"我是谁"，Playbook 记录"我在实战中学到了什么"。
+
+V7.8: 增加 user_id + org_id 用户级隔离。
 """
 
 from __future__ import annotations
@@ -23,10 +25,10 @@ logger = logging.getLogger(__name__)
 
 class PersonalPlaybook:
     """
-    Agent 个人经验手册。
+    Agent 个人经验手册（按用户隔离）。
 
     用法:
-        playbook = PersonalPlaybook("analyst", "data/memories.db")
+        playbook = PersonalPlaybook("analyst", "data/memories.db", user_id="u_xxx", org_id="org_xxx")
         rules = await playbook.get_active_rules()
         context_text = playbook.format_for_context(rules)
     """
@@ -34,38 +36,58 @@ class PersonalPlaybook:
     MAX_ENTRIES = 20                # 每 Agent 最多 20 条规则
     CONFIDENCE_THRESHOLD = 0.6     # 注入上下文的最低置信度
 
-    def __init__(self, agent_id: str, db_path: str = "data/memories.db"):
+    def __init__(self, agent_id: str, db_path: str = "data/memories.db",
+                 user_id: str = "", org_id: str = ""):
         self.agent_id = agent_id
         self.db_path = db_path
+        self.user_id = user_id
+        self.org_id = org_id
+
+    def _build_where(self, base_where: str = "") -> tuple[str, list]:
+        """构建带用户隔离的 WHERE 子句。"""
+        parts = [base_where] if base_where else []
+        params: list = []
+        parts.append("agent_id = ?")
+        params.append(self.agent_id)
+        if self.user_id:
+            parts.append("user_id = ?")
+            params.append(self.user_id)
+        if self.org_id:
+            parts.append("org_id = ?")
+            params.append(self.org_id)
+        return " AND ".join(parts), params
 
     async def get_active_rules(self) -> list[PlaybookEntry]:
         """获取所有活跃且置信度达标的规则，按置信度降序。"""
+        where, params = self._build_where("status = 'active'")
+        params.append(self.CONFIDENCE_THRESHOLD)
+        params.append(self.MAX_ENTRIES)
         async with aiosqlite.connect(self.db_path) as db:
             cursor = await db.execute(
-                """SELECT id, agent_id, rule, context, evidence,
+                f"""SELECT id, agent_id, rule, context, evidence,
                           created_at, updated_at, confidence,
                           applied_count, success_count, status
                    FROM playbook
-                   WHERE agent_id = ? AND status = 'active'
-                     AND confidence >= ?
+                   WHERE {where} AND confidence >= ?
                    ORDER BY confidence DESC
                    LIMIT ?""",
-                (self.agent_id, self.CONFIDENCE_THRESHOLD, self.MAX_ENTRIES),
+                params,
             )
             rows = await cursor.fetchall()
             return [self._row_to_entry(r) for r in rows]
 
     async def get_all_rules(self) -> list[PlaybookEntry]:
         """获取所有规则（含 deprecated）。"""
+        where, params = self._build_where()
         async with aiosqlite.connect(self.db_path) as db:
             cursor = await db.execute(
-                """SELECT id, agent_id, rule, context, evidence,
+                f"""SELECT id, agent_id, rule, context, evidence,
                           created_at, updated_at, confidence,
                           applied_count, success_count, status
                    FROM playbook
-                   WHERE agent_id = ?
+                   WHERE {where}
                    ORDER BY confidence DESC""",
-                (self.agent_id,),
+                params,
             )
             rows = await cursor.fetchall()
             return [self._row_to_entry(r) for r in rows]
@@ -136,19 +158,20 @@ class PersonalPlaybook:
                 """INSERT INTO playbook
                    (id, agent_id, rule, context, evidence,
                     created_at, updated_at, confidence, applied_count,
-                    success_count, status)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'active')""",
+                    success_count, status, user_id, org_id)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'active', ?, ?)""",
                 (
                     entry.id, entry.agent_id, entry.rule, entry.context,
                     json.dumps(entry.evidence), entry.created_at,
                     entry.updated_at, entry.confidence,
+                    self.user_id, self.org_id,
                 ),
             )
             await db.commit()
 
         logger.info(
-            "Playbook: 新增规则 agent=%s id=%s rule='%s'",
-            self.agent_id, entry.id, rule[:60],
+            "Playbook: 新增规则 agent=%s user=%s id=%s rule='%s'",
+            self.agent_id, self.user_id, entry.id, rule[:60],
         )
         return entry
 
@@ -162,9 +185,12 @@ class PersonalPlaybook:
         - 如果 applied_count >= 5 且 confidence < 0.3 → deprecated
         """
         async with aiosqlite.connect(self.db_path) as db:
+            # 校验规则归属
+            where, params = self._build_where()
+            params_check = [entry_id] + params
             cursor = await db.execute(
-                "SELECT applied_count, success_count FROM playbook WHERE id = ?",
-                (entry_id,),
+                f"SELECT applied_count, success_count FROM playbook WHERE id = ? AND {where}",
+                params_check,
             )
             row = await cursor.fetchone()
             if not row:
@@ -215,16 +241,17 @@ class PersonalPlaybook:
         min_applied: int = 5,
     ) -> list[PlaybookEntry]:
         """获取高置信度且经过充分验证的规则（用于知识蒸馏）。"""
+        where, params = self._build_where("status = 'active'")
+        params.extend([min_confidence, min_applied])
         async with aiosqlite.connect(self.db_path) as db:
             cursor = await db.execute(
-                """SELECT id, agent_id, rule, context, evidence,
+                f"""SELECT id, agent_id, rule, context, evidence,
                           created_at, updated_at, confidence,
                           applied_count, success_count, status
                    FROM playbook
-                   WHERE agent_id = ? AND status = 'active'
-                     AND confidence >= ? AND applied_count >= ?
+                   WHERE {where} AND confidence >= ? AND applied_count >= ?
                    ORDER BY confidence DESC""",
-                (self.agent_id, min_confidence, min_applied),
+                params,
             )
             rows = await cursor.fetchall()
             return [self._row_to_entry(r) for r in rows]

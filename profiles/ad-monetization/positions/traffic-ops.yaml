@@ -40,7 +40,7 @@ tools:
   - text_processor
   - web_search
 
-
+quick_workflows:
   - id: waterfall-tuning
     name: "Waterfall调优"
     description: "分析广告源表现，调整优先级和底价"
@@ -68,23 +68,45 @@ dashboard:
       name: "日收入"
       unit: "万元"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "daily_revenue"
+        refresh: "1h"
     - key: "overall_ecpm"
       name: "整体eCPM"
       unit: "元"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "overall_ecpm"
+        refresh: "1h"
     - key: "fill_rate"
       name: "填充率"
       unit: "%"
       target: ">85"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "fill_rate"
+        refresh: "1h"
     - key: "show_rate"
       name: "展示率"
       unit: "%"
       target: ">90"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "show_rate"
+        refresh: "1h"
     - key: "ad_network_count"
       name: "接入广告源"
       unit: ""
+      source:
+        type: "manual"
 
 knowledge_scope:
   - "广告源对接文档"
@@ -92,3 +114,10 @@ knowledge_scope:
   - "eCPM基准数据"
   - "历史优化记录"
   - "结算规则"
+
+onboarding:
+  tip: "快速定位收入波动原因并给出调优建议"
+  prompts:
+    - "昨日eCPM下降了8%，帮我排查可能的原因"
+    - "当前Waterfall配置的底价是否合理，有哪些优化空间？"
+    - "填充率低于80%的广告位有哪些，如何改善兜底策略？"

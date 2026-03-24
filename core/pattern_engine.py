@@ -230,9 +230,12 @@ class FocusGenerator:
 
     综合多个数据源生成智能排序的行动清单：
     - 待办优先级（从 daily context）
-    - 工作流状态（从 workstation events）
     - 日程安排（从 daily context）
+    - 有风险/受阻的工作项
     - 用户历史模式（从 user patterns）
+
+    注意：工作流执行状态（审批、完成等）属于系统事件，
+    应在 LiveFeed 中展示，不在聚焦项中出现。
     """
 
     def __init__(self, memory_store, llm_client=None):
@@ -255,23 +258,7 @@ class FocusGenerator:
         focus_items: list[dict] = []
         now = datetime.now()
 
-        # 1. Pending workstation events (highest priority)
-        events = await self._store.get_workstation_events(user_id, limit=20, status="active")
-        for evt in events:
-            if evt["event_type"] in ("approval_needed", "workflow_waiting"):
-                focus_items.append({
-                    "id": evt["id"],
-                    "type": "action_needed",
-                    "title": evt["title"],
-                    "summary": evt["summary"],
-                    "urgency": "high",
-                    "context_id": evt["context_id"],
-                    "context_data": evt["context_data"],
-                    "actions": ["handle", "view_detail", "ai_assist"],
-                    "_score": 100,  # Highest priority
-                })
-
-        # 2. Incomplete priorities
+        # 1. Incomplete priorities
         for p in (priorities or []):
             if p.get("done"):
                 continue
@@ -300,7 +287,7 @@ class FocusGenerator:
                     "_score": 90 if w["status"] == "blocked" else 70,
                 })
 
-        # 4. Upcoming schedule (within 2 hours)
+        # 4. Today's schedule (未完成的今日日程)
         for s in (schedule or []):
             if s.get("done"):
                 continue
@@ -309,36 +296,22 @@ class FocusGenerator:
                     year=now.year, month=now.month, day=now.day
                 )
                 diff_min = (t - now).total_seconds() / 60
-                if 0 < diff_min <= 120:
-                    urgency = "high" if diff_min <= 15 else ("mid" if diff_min <= 30 else "low")
+                if diff_min > 0:  # 今天还没过的日程都展示
+                    urgency = "high" if diff_min <= 15 else ("mid" if diff_min <= 60 else "low")
                     focus_items.append({
                         "id": s.get("id", ""),
                         "type": "schedule",
                         "title": s.get("title", ""),
-                        "summary": f"{s.get('time', '')} - {s.get('duration_min', 30)}分钟 - {int(diff_min)}分钟后",
+                        "summary": f"{s.get('time', '')} - {s.get('duration_min', 30)}分钟"
+                                   + (f" - {int(diff_min)}分钟后" if diff_min <= 120 else ""),
                         "urgency": urgency,
                         "actions": ["ai_prepare"],
-                        "_score": 60 + (120 - diff_min) / 2,  # Closer = higher score
+                        "_score": 60 + max(0, (120 - diff_min) / 2),  # Closer = higher score
                     })
             except (ValueError, TypeError):
                 pass
 
-        # 5. Recently completed workflows (for awareness)
-        completed_events = [e for e in events if e["event_type"] == "workflow_completed"]
-        for evt in completed_events[:2]:
-            focus_items.append({
-                "id": evt["id"],
-                "type": "action_needed",
-                "title": f"已完成：{evt['title']}",
-                "summary": evt["summary"],
-                "urgency": "low",
-                "context_id": evt["context_id"],
-                "context_data": evt["context_data"],
-                "actions": ["view_detail"],
-                "_score": 20,
-            })
-
-        # 6. Apply user pattern preferences for re-ranking
+        # 5. Apply user pattern preferences for re-ranking
         patterns = await self._store.get_user_patterns(user_id, position_id)
         priority_prefs = {
             p["pattern_value"].get("preferred_type", ""): p["confidence"]

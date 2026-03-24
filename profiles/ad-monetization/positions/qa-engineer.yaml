@@ -68,20 +68,37 @@ dashboard:
       name: "待修复缺陷"
       unit: ""
       direction: "lower_is_better"
+      source:
+        type: "computed"
     - key: "test_coverage"
       name: "自动化覆盖率"
       unit: "%"
       target: ">70"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "test_coverage"
+        refresh: "1h"
     - key: "online_escape_rate"
       name: "线上逃逸率"
       unit: "%"
       target: "<1"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "online_escape_rate"
+        refresh: "1h"
     - key: "avg_bug_fix_time"
       name: "平均修复时长"
       unit: "小时"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "avg_bug_fix_time"
+        refresh: "1h"
 
 knowledge_scope:
   - "测试规范文档"
@@ -89,3 +106,10 @@ knowledge_scope:
   - "广告链路文档"
   - "兼容性矩阵"
   - "性能基准数据"
+
+onboarding:
+  tip: "提升广告系统测试覆盖与质量度量"
+  prompts:
+    - "帮我设计广告投放全链路的核心测试用例清单"
+    - "计费扣费的边界值场景有哪些，如何验证扣费准确性？"
+    - "本次版本的线上逃逸缺陷有哪些共性，如何改进测试策略？"

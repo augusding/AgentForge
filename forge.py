@@ -1862,7 +1862,7 @@ def serve_cmd(
 
                 # V19: 智能驾驶舱组件
                 from core.pattern_engine import PatternEngine, FocusGenerator
-                from core.insight_engine import InsightEngine, WorkflowEventEmitter
+                from core.insight_engine import UnifiedInsightEngine as InsightEngine, WorkflowEventEmitter
 
                 _pattern_engine = PatternEngine(engine._memory_store)
                 _focus_generator = FocusGenerator(engine._memory_store, getattr(engine, "_llm_client", None))

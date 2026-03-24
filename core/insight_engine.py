@@ -1,363 +1,220 @@
 """
-AgentForge V19 — AI 洞察引擎
+AgentForge V24 — 统一洞察引擎
 
-基于用户个人数据的趋势分析和主动发现：
-- 效率报告：自动化处理统计
-- 模式发现：时间/频率模式
-- 优化建议：参数优化、默认值推荐
-- 知识提醒：常用知识追踪
-- 趋势预警：指标异常检测
+实时扫描雷达，覆盖四个层面：
+  - 执行层 (execution): 交付延期、依赖超时、负荷过载、准备不足
+  - 结果层 (results):   工作流失败、审批被拒
+  - 业务层 (business):  指标偏离目标、多指标关联异常、指标超额达标
+  - 指标层 (indicators): 趋势恶化/改善、知识盲区
 
-核心原则：所有洞察基于 user_id 隔离，不跨用户。
+核心原则：
+  1. 只展示需要注意的事项，不做仪表盘展示
+  2. 风险发现为主，机会挖掘为辅
+  3. 复用 RiskInferenceEngine 已有算法，在其上包装统一分层
+  4. 所有数据基于 user_id 隔离
 """
 
 from __future__ import annotations
 
-import json
 import logging
-from collections import Counter
-from datetime import datetime, timedelta
-from typing import Any
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, TYPE_CHECKING
 
-import aiosqlite
+if TYPE_CHECKING:
+    from core.risk_engine import RiskInferenceEngine, RiskItem
+    from memory.store import MemoryStore
 
 logger = logging.getLogger(__name__)
 
 
-class InsightEngine:
-    """
-    基于用户数据的洞察生成引擎。
+# ── 统一洞察数据模型 ─────────────────────────────────────────────
 
-    可定期运行（每日）或按需调用。
-    """
+@dataclass
+class InsightItem:
+    """统一洞察条目 — 风险和机会共用同一模型"""
+    id: str
+    layer: str              # "execution" | "results" | "business" | "indicators"
+    insight_type: str       # "risk" | "opportunity" | "alert"
+    severity: str           # "critical" | "high" | "medium" | "low"
+    title: str
+    detail: str
+    suggested_action: str = ""
+    data_evidence: dict = field(default_factory=dict)
+    source_type: str = ""
+    source_id: str = ""
+    created_at: str = ""
 
-    def __init__(self, memory_store):
-        self._store = memory_store
-
-    async def generate_insights(
-        self,
-        user_id: str,
-        position_id: str = "",
-    ) -> list[dict]:
-        """
-        Generate personalized insights for a user.
-
-        Returns list of InsightItem dicts: {type, title, detail, action?, action_data?}
-        """
-        insights: list[dict] = []
-
-        # 1. Efficiency report — automation stats
-        efficiency = await self._analyze_efficiency(user_id)
-        if efficiency:
-            insights.append(efficiency)
-
-        # 2. Pattern-based optimization suggestions
-        optimizations = await self._analyze_patterns(user_id, position_id)
-        insights.extend(optimizations)
-
-        # 3. Knowledge usage insights
-        knowledge = await self._analyze_knowledge(user_id)
-        if knowledge:
-            insights.append(knowledge)
-
-        # 4. Time pattern discovery
-        time_pattern = await self._analyze_time_patterns(user_id)
-        if time_pattern:
-            insights.append(time_pattern)
-
-        # 5. Signal trend analysis
-        trend = await self._analyze_signal_trends(user_id)
-        if trend:
-            insights.append(trend)
-
-        # 6. Risk summary — 从风险引擎获取摘要
-        risk_insight = await self._analyze_risks(user_id, position_id)
-        if risk_insight:
-            insights.insert(0, risk_insight)  # 风险放最前
-
-        # 7. Cold-start: if no data-driven insights, generate contextual ones
-        if not insights:
-            cold = await self._cold_start_insights(user_id, position_id)
-            insights.extend(cold)
-
-        return insights[:5]  # Max 5 insights per day
-
-    async def _analyze_efficiency(self, user_id: str) -> dict | None:
-        """Analyze automation efficiency."""
-        events = await self._store.get_workstation_events(user_id, limit=200)
-        if not events:
-            return None
-
-        # Count by type in last 7 days
-        cutoff = (datetime.utcnow() - timedelta(days=7)).isoformat()
-        recent = [e for e in events if e.get("created_at", "") >= cutoff]
-
-        completed = [e for e in recent if e["event_type"] == "workflow_completed"]
-        approvals = [e for e in recent if e["event_type"] in ("approval_needed", "approval_done")]
-
-        if not completed and not approvals:
-            return None
-
-        total_auto = len(completed)
-        total_manual = len(approvals)
-
-        if total_auto >= 3:
-            # Estimate time saved (rough: 5 min per auto task)
-            time_saved_min = total_auto * 5
-            hours = time_saved_min / 60
-
-            return {
-                "type": "efficiency",
-                "title": f"本周 AI 自动处理 {total_auto} 项任务",
-                "detail": f"节省约 {hours:.1f} 小时 · 其中 {total_manual} 项需人工介入",
-                "action": "view_history",
-            }
-
-        return None
-
-    async def _analyze_patterns(self, user_id: str, position_id: str) -> list[dict]:
-        """Generate optimization suggestions from high-confidence patterns."""
-        patterns = await self._store.get_user_patterns(user_id, position_id)
-        suggestions = []
-
-        for p in patterns:
-            if p["confidence"] >= 0.8 and p["pattern_type"] == "default":
-                param_name = p["pattern_key"].replace("param:", "")
-                default_val = p["pattern_value"].get("default_value", "")
-                suggestions.append({
-                    "type": "optimization",
-                    "title": f"建议将「{param_name}」默认值改为 {default_val}",
-                    "detail": f"你已 {p['hit_count']} 次使用该设置（置信度 {p['confidence']:.0%}）",
-                    "action": "apply_default",
-                    "action_data": {"pattern_id": p["id"], "param_key": param_name, "value": default_val},
-                })
-
-        # Style suggestions
-        style_patterns = [p for p in patterns if p["pattern_type"] == "style" and p["confidence"] >= 0.7]
-        if style_patterns:
-            suggestions.append({
-                "type": "pattern",
-                "title": f"已识别 {len(style_patterns)} 项回答风格偏好",
-                "detail": "AI 回答会根据你的编辑习惯自动调整风格",
-            })
-
-        return suggestions[:2]  # Max 2 optimization insights
-
-    async def _analyze_knowledge(self, user_id: str) -> dict | None:
-        """Analyze knowledge usage patterns."""
-        boosts = await self._store.get_knowledge_boosts(user_id)
-        if len(boosts) < 2:
-            return None
-
-        high_boost = {k: v for k, v in boosts.items() if v >= 1.5}
-        if high_boost:
-            return {
-                "type": "knowledge",
-                "title": f"{len(high_boost)} 份常用文档已自动提权",
-                "detail": "知识检索优先返回你频繁引用的文档，提升回答相关性",
-            }
-
+    def to_dict(self) -> dict:
         return {
-            "type": "knowledge",
-            "title": f"知识库追踪 {len(boosts)} 个文档片段",
-            "detail": "使用越多的文档检索权重越高",
+            "id": self.id,
+            "layer": self.layer,
+            "insight_type": self.insight_type,
+            "severity": self.severity,
+            "title": self.title,
+            "detail": self.detail,
+            "suggested_action": self.suggested_action,
+            "data_evidence": self.data_evidence,
+            "source_type": self.source_type,
+            "source_id": self.source_id,
+            "created_at": self.created_at,
         }
 
-    async def _analyze_time_patterns(self, user_id: str) -> dict | None:
-        """Discover time-based activity patterns."""
-        try:
-            async with aiosqlite.connect(self._store.db_path) as db:
-                # Get signal counts by hour in last 14 days
-                cutoff = (datetime.utcnow() - timedelta(days=14)).isoformat()
-                cursor = await db.execute(
-                    "SELECT created_at FROM user_signals "
-                    "WHERE user_id = ? AND created_at >= ?",
-                    (user_id, cutoff),
-                )
-                rows = await cursor.fetchall()
 
-                if len(rows) < 20:
-                    return None
+# ── RiskItem → InsightItem 层映射 ──────────────────────────────
 
-                # Count by hour
-                hour_counts: Counter = Counter()
-                for (ts,) in rows:
-                    try:
-                        h = datetime.fromisoformat(ts).hour
-                        hour_counts[h] += 1
-                    except (ValueError, TypeError):
-                        pass
+_RISK_TYPE_TO_LAYER: dict[str, str] = {
+    # 执行层
+    "delivery": "execution",
+    "dependency": "execution",
+    "overload": "execution",
+    "preparation": "execution",
+    # 结果层
+    "process": "results",
+    # 业务层
+    "metric": "business",
+    "compound": "business",
+    "opportunity": "business",
+    # 指标层
+    "trend": "indicators",
+    "blind_spot": "indicators",
+    "trend_opportunity": "indicators",
+    # AI 综合
+    "synthesis": "business",
+}
 
-                if not hour_counts:
-                    return None
-
-                # Find peak hour
-                peak_hour, peak_count = hour_counts.most_common(1)[0]
-                avg_count = sum(hour_counts.values()) / max(len(hour_counts), 1)
-
-                if peak_count >= avg_count * 1.5:
-                    return {
-                        "type": "trend",
-                        "title": f"你的工作高峰在 {peak_hour}:00-{peak_hour+1}:00",
-                        "detail": f"该时段活动量是平均的 {peak_count/avg_count:.1f} 倍，建议安排重要任务",
-                    }
-        except Exception as e:
-            logger.debug("时间模式分析失败: %s", e)
-
-        return None
-
-    async def _analyze_signal_trends(self, user_id: str) -> dict | None:
-        """Analyze positive/negative signal trends."""
-        try:
-            async with aiosqlite.connect(self._store.db_path) as db:
-                # Compare this week vs last week
-                now = datetime.utcnow()
-                this_week = (now - timedelta(days=7)).isoformat()
-                last_week = (now - timedelta(days=14)).isoformat()
-
-                cursor = await db.execute(
-                    "SELECT signal_type, COUNT(*) as cnt FROM user_signals "
-                    "WHERE user_id = ? AND created_at >= ? "
-                    "GROUP BY signal_type",
-                    (user_id, this_week),
-                )
-                this_week_counts = {r[0]: r[1] for r in await cursor.fetchall()}
-
-                cursor = await db.execute(
-                    "SELECT signal_type, COUNT(*) as cnt FROM user_signals "
-                    "WHERE user_id = ? AND created_at >= ? AND created_at < ? "
-                    "GROUP BY signal_type",
-                    (user_id, last_week, this_week),
-                )
-                last_week_counts = {r[0]: r[1] for r in await cursor.fetchall()}
-
-                positive_now = this_week_counts.get("positive", 0)
-                positive_prev = last_week_counts.get("positive", 0)
-
-                if positive_now > 0 and positive_prev > 0:
-                    change = (positive_now - positive_prev) / positive_prev * 100
-                    if abs(change) >= 20:
-                        direction = "提升" if change > 0 else "下降"
-                        return {
-                            "type": "trend",
-                            "title": f"AI 采纳率本周{direction} {abs(change):.0f}%",
-                            "detail": f"本周 {positive_now} 次采纳 vs 上周 {positive_prev} 次",
-                        }
-        except Exception as e:
-            logger.debug("信号趋势分析失败: %s", e)
-
-        return None
+_SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 
-    async def _analyze_risks(self, user_id: str, position_id: str) -> dict | None:
-        """从风险推理引擎获取风险摘要，作为洞察条目展示。"""
-        if not position_id:
-            return None
-        try:
-            from core.risk_engine import RiskInferenceEngine
-            engine = RiskInferenceEngine(memory_store=self._store)
-            risks = await engine.evaluate(position_id, user_id)
-            if not risks:
-                return None
+def _risk_to_insight(risk: "RiskItem") -> InsightItem:
+    """将 RiskItem 转为 InsightItem"""
+    is_opportunity = risk.risk_type in ("opportunity", "trend_opportunity")
+    return InsightItem(
+        id=risk.id,
+        layer=_RISK_TYPE_TO_LAYER.get(risk.risk_type, "business"),
+        insight_type="opportunity" if is_opportunity else "risk",
+        severity=risk.severity,
+        title=risk.title,
+        detail=risk.detail,
+        suggested_action=risk.suggested_action,
+        data_evidence=risk.action_data,
+        source_type=risk.source_type,
+        source_id=risk.source_id,
+        created_at=datetime.now().isoformat(),
+    )
 
-            critical = [r for r in risks if r.severity == "critical"]
-            high = [r for r in risks if r.severity == "high"]
 
-            if critical:
-                title = f"{len(critical)} 项严重风险需立即处理"
-                detail = "; ".join(r.title for r in critical[:3])
-            elif high:
-                title = f"{len(high)} 项高风险待关注"
-                detail = "; ".join(r.title for r in high[:3])
-            else:
-                title = f"{len(risks)} 项风险提醒"
-                detail = "; ".join(r.title for r in risks[:3])
+# ── 统一洞察引擎 ──────────────────────────────────────────────
 
-            return {
-                "type": "risk",
-                "title": title,
-                "detail": detail,
-                "action": "view_risks",
-                "action_data": {"count": len(risks), "critical": len(critical), "high": len(high)},
-            }
-        except Exception as e:
-            logger.debug("风险分析跳过: %s", e)
-            return None
+class UnifiedInsightEngine:
+    """
+    统一洞察引擎 — 整合风险推理 + 机会发现。
 
-    async def _cold_start_insights(self, user_id: str, position_id: str) -> list[dict]:
+    用法:
+        engine = UnifiedInsightEngine(memory_store)
+        items = await engine.generate(position_id, user_id, dashboard_metrics)
+    """
+
+    def __init__(
+        self,
+        memory_store: "MemoryStore | None" = None,
+        risk_engine: "RiskInferenceEngine | None" = None,
+    ):
+        self._store = memory_store
+        self._risk_engine = risk_engine
+
+    def _get_risk_engine(self) -> "RiskInferenceEngine":
+        if self._risk_engine:
+            return self._risk_engine
+        from core.risk_engine import RiskInferenceEngine
+        self._risk_engine = RiskInferenceEngine(memory_store=self._store)
+        return self._risk_engine
+
+    async def generate(
+        self,
+        position_id: str,
+        user_id: str = "",
+        dashboard_metrics: list[dict] | None = None,
+        llm_client: Any = None,
+    ) -> list[InsightItem]:
         """
-        冷启动洞察 — 在用户尚无积累数据时提供有价值的初始洞察。
+        生成所有洞察（风险 + 机会），按严重度排序。
 
-        基于当前时间、岗位信息、系统状态生成，无需历史数据。
+        Args:
+            position_id:      岗位 ID
+            user_id:          用户 ID
+            dashboard_metrics: 岗位定义的指标列表（含 target）
+            llm_client:       可选 LLM 客户端（用于 AI 综合分析）
+
+        Returns:
+            排序后的 InsightItem 列表
         """
-        insights: list[dict] = []
-        now = datetime.now()
-        hour = now.hour
-        weekday = now.weekday()  # 0=Monday
+        risk_engine = self._get_risk_engine()
+        items: list[InsightItem] = []
 
-        # 1. 时段感知洞察
-        if hour < 10:
-            insights.append({
-                "type": "trend",
-                "title": "早间高效时段 — 建议优先处理复杂任务",
-                "detail": "研究表明早间 9-11 点认知能力最强，适合战略思考和创造性工作",
-            })
-        elif hour >= 16:
-            insights.append({
-                "type": "trend",
-                "title": "下午收尾 — 适合整理和规划",
-                "detail": "建议回顾今日完成项，整理明日优先级，避免新开大任务",
-            })
-
-        # 2. 周期感知洞察
-        if weekday == 0:  # Monday
-            insights.append({
-                "type": "pattern",
-                "title": "新一周开始 — AI 可以帮你做周计划",
-                "detail": "点击右侧 AI 助手的「生成今日计划」，自动分析待办并排序",
-                "action": "ai_plan",
-            })
-        elif weekday == 4:  # Friday
-            insights.append({
-                "type": "pattern",
-                "title": "周五 — AI 可以帮你起草周报",
-                "detail": "使用 AI 主动服务中的「周报草稿」功能，自动汇总本周工作",
-                "action": "ai_weekly",
-            })
-
-        # 3. 学习系统说明洞察（始终展示给新用户）
+        # ── 1. 风险检测（复用 RiskInferenceEngine 全部已有算法）──
         try:
-            async with aiosqlite.connect(self._store.db_path) as db:
-                cursor = await db.execute(
-                    "SELECT COUNT(*) FROM user_signals WHERE user_id = ?",
-                    (user_id,),
+            risks = await risk_engine.evaluate(
+                position_id=position_id,
+                user_id=user_id,
+                dashboard_metrics=dashboard_metrics,
+            )
+            for r in risks:
+                items.append(_risk_to_insight(r))
+        except Exception as e:
+            logger.debug("风险评估失败: %s", e)
+
+        # ── 2. 机会发现（新增）──
+        try:
+            opportunities = await risk_engine.evaluate_opportunities(
+                position_id=position_id,
+                user_id=user_id,
+                dashboard_metrics=dashboard_metrics,
+            )
+            for r in opportunities:
+                items.append(_risk_to_insight(r))
+        except Exception as e:
+            logger.debug("机会评估失败: %s", e)
+
+        # ── 3. AI 综合分析（可选，需要 LLM + 3 条以上风险）──
+        risk_items_for_synthesis = [r for r in items if r.insight_type == "risk"]
+        if llm_client and len(risk_items_for_synthesis) >= 3:
+            try:
+                from core.daily_context import get_full_context
+                ctx = await get_full_context(position_id, user_id=user_id)
+
+                # 提取 RiskItem 列表用于 AI 综合
+                risk_objs = await risk_engine.evaluate(
+                    position_id=position_id,
+                    user_id=user_id,
+                    dashboard_metrics=dashboard_metrics,
                 )
-                signal_count = (await cursor.fetchone())[0]
-        except Exception:
-            signal_count = 0
+                synthesis = await risk_engine.ai_risk_synthesis(risk_objs, ctx, llm_client)
+                for s in synthesis:
+                    items.append(_risk_to_insight(s))
+            except Exception as e:
+                logger.debug("AI 综合分析跳过: %s", e)
 
-        if signal_count < 10:
-            insights.append({
-                "type": "pattern",
-                "title": "AI 正在学习你的工作模式",
-                "detail": f"已收集 {signal_count} 个行为信号 · 积累更多使用数据后将自动发现效率模式和优化建议",
-            })
-        elif signal_count < 50:
-            insights.append({
-                "type": "pattern",
-                "title": f"已积累 {signal_count} 个行为信号，模式识别中",
-                "detail": "继续使用工作流和 AI 对话，系统将逐步识别你的偏好并优化体验",
-            })
+        # ── 4. 排序：severity → risk 优先于 opportunity ──
+        items.sort(key=lambda x: (
+            _SEVERITY_ORDER.get(x.severity, 9),
+            0 if x.insight_type == "risk" else 1,
+        ))
 
-        # 4. 岗位能力提示
-        if position_id:
-            insights.append({
-                "type": "knowledge",
-                "title": "知识库已与岗位关联",
-                "detail": "AI 检索会优先匹配岗位相关知识，使用越多检索越精准",
-            })
+        # 去重
+        seen = set()
+        unique = []
+        for item in items:
+            if item.id not in seen:
+                seen.add(item.id)
+                unique.append(item)
 
-        return insights[:3]
+        return unique
+
+
+# ═══════════════════════════════════════════════════════════════════
+# WorkflowEventEmitter — 保留原有实现
+# ═══════════════════════════════════════════════════════════════════
 
 
 class WorkflowEventEmitter:

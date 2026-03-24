@@ -25,6 +25,7 @@ class ConnectorType(str, Enum):
     FOLDER = "folder"
     DATABASE = "database"
     API = "api"
+    METRIC_API = "metric_api"   # 指标 API（采集业务指标数值）
     PRESET = "preset"
     SCRIPT = "script"
     # Phase 2: 预置平台连接器

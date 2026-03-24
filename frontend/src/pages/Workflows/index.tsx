@@ -2,15 +2,16 @@
  * 工作流管理页面 — 含「全部工作流」和「定时/触发」两个子 tab。
  */
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
-  Plus, GitBranch, Clock, Trash2, Play, Loader2,
+  Plus, GitBranch, Clock, Trash2, Play, Loader2, Sparkles,
 } from 'lucide-react'
 import PageHeader from '../../components/PageHeader'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import EmptyState from '../../components/EmptyState'
 import TriggerPanel from './TriggerPanel'
-import { listWorkflows, deleteWorkflow, type WFWorkflow } from '../../api/workflow'
+import WorkflowGeneratorModal from '../Chat/WorkflowGeneratorModal'
+import { listWorkflows, deleteWorkflow, executeWorkflow, type WFWorkflow } from '../../api/workflow'
 import dayjs from 'dayjs'
 import toast from 'react-hot-toast'
 
@@ -18,6 +19,7 @@ type Tab = 'workflows' | 'scheduled'
 
 export default function Workflows() {
   const [tab, setTab] = useState<Tab>('workflows')
+  const [showGenerator, setShowGenerator] = useState(false)
 
   return (
     <div>
@@ -27,14 +29,24 @@ export default function Workflows() {
           description={tab === 'workflows' ? '管理和编辑工作流' : '管理定时与触发任务'}
         />
         {tab === 'workflows' && (
-          <Link
-            to="/workflows/visual/new"
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-accent text-white rounded-lg hover:bg-accent/90 transition-colors shrink-0"
-          >
-            <Plus size={14} /> New Workflow
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowGenerator(true)}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-accent/40 text-accent rounded-lg hover:bg-accent/10 transition-colors shrink-0"
+            >
+              <Sparkles size={14} /> AI 创建
+            </button>
+            <Link
+              to="/workflows/visual/new"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-accent text-white rounded-lg hover:bg-accent/90 transition-colors shrink-0"
+            >
+              <Plus size={14} /> New Workflow
+            </Link>
+          </div>
         )}
       </div>
+
+      <WorkflowGeneratorModal open={showGenerator} onClose={() => setShowGenerator(false)} />
 
       {/* Sub-tabs */}
       <div className="flex gap-1 mb-5 border-b border-border">
@@ -68,10 +80,12 @@ export default function Workflows() {
 /* ── 全部工作流 ────────────────────────────────────────── */
 
 function WorkflowList() {
+  const navigate = useNavigate()
   const [visualWorkflows, setVisualWorkflows] = useState<WFWorkflow[]>([])
   const [vLoading, setVLoading] = useState(true)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [executing, setExecuting] = useState<string | null>(null)
 
   useEffect(() => {
     listWorkflows()
@@ -128,7 +142,7 @@ function WorkflowList() {
               <div className="flex items-center gap-3 text-[10px] text-text-muted">
                 <span className="flex items-center gap-1">
                   <GitBranch size={10} />
-                  {wf.nodes?.length ?? 0} nodes
+                  {(wf as any).nodeCount ?? wf.nodes?.length ?? 0} nodes
                 </span>
                 {wf.updatedAt && (
                   <span className="flex items-center gap-1">
@@ -138,17 +152,42 @@ function WorkflowList() {
                 )}
               </div>
             </Link>
-            <button
-              onClick={e => {
-                e.preventDefault()
-                e.stopPropagation()
-                setDeleteTarget({ id: wf.id, name: wf.name })
-              }}
-              className="absolute top-3 right-3 p-1.5 text-text-muted opacity-0 group-hover:opacity-100 hover:text-error hover:bg-error/10 rounded transition-all"
-              title="删除工作流"
-            >
-              <Trash2 size={13} />
-            </button>
+            <div className="absolute top-3 right-3 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+              <button
+                onClick={async (e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setExecuting(wf.id)
+                  try {
+                    toast.loading('正在执行...', { id: `wf-run-${wf.id}` })
+                    await executeWorkflow(wf.id)
+                    toast.success(`「${wf.name}」执行完成`, { id: `wf-run-${wf.id}` })
+                    navigate(`/workflows/visual/${wf.id}`)
+                  } catch (err: any) {
+                    toast.error(err.message || '执行失败', { id: `wf-run-${wf.id}` })
+                  }
+                  setExecuting(null)
+                }}
+                disabled={executing === wf.id}
+                className="p-1.5 text-text-muted hover:text-accent hover:bg-accent/10 rounded transition-all disabled:opacity-50"
+                title="执行工作流"
+              >
+                {executing === wf.id
+                  ? <Loader2 size={13} className="animate-spin" />
+                  : <Play size={13} />}
+              </button>
+              <button
+                onClick={e => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setDeleteTarget({ id: wf.id, name: wf.name })
+                }}
+                className="p-1.5 text-text-muted hover:text-error hover:bg-error/10 rounded transition-all"
+                title="删除工作流"
+              >
+                <Trash2 size={13} />
+              </button>
+            </div>
           </div>
         ))}
       </div>

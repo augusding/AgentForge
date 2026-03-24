@@ -137,7 +137,10 @@
       "Bash(xargs -I {} basename {})",
       "Bash(sed 's/.py$//')",
       "Bash(sed 's/.*import //')",
-      "Bash(sed 's/ .*//')"
+      "Bash(sed 's/ .*//')",
+      "Bash(\"d:/AgentForge/profiles/ad-monetization/positions/algorithm-engineer.yaml\":*)",
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1XzNlY2U5Mzg5IiwidXNlcm5hbWUiOiJhZG1pbiIsInJvbGUiOiJzdXBlcmFkbWluIiwib3JnX2lkIjoiNGU1NTM0YjM5ODc5Iiwib3JnX3JvbGUiOiIiLCJpYXQiOjE3NzM5Mjg3MTksImV4cCI6MTc3NDUzMzUxOX0.stJSl5MSQP6t9DU0O5fzROP1ngF4mgVLkk8jy_nbuLY\")",
+      "Bash(findstr \":8765 \")"
     ]
   }
 }

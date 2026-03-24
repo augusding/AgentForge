@@ -182,6 +182,7 @@ async def _handle_schedule(params: dict) -> str:
             duration_min=params.get("duration_min", 60),
             type_=params.get("schedule_type", "meeting"),
             day=params.get("date"),
+            user_id=_ctx.user_id,
         )
         await _emit_event("schedule_added", f"新日程: {title}",
                           f"{row['date']} {row['time']} - {title}")
@@ -266,6 +267,7 @@ async def _handle_priority(params: dict) -> str:
             position_id=pid, text=text,
             priority=params.get("priority", "mid"),
             source="ai_chat", day=params.get("date"),
+            user_id=_ctx.user_id,
         )
         label = {"high": "高", "mid": "中", "low": "低"}.get(row["priority"], "中")
         await _emit_event("priority_added", f"新重点: {text[:30]}",
@@ -373,6 +375,7 @@ async def _handle_followup(params: dict) -> str:
             position_id=pid, text=text, direction=direction,
             person=person, due_date=params.get("due_date", ""),
             source="ai_chat", day=params.get("date"),
+            user_id=_ctx.user_id,
         )
         dir_label = "等待对方" if direction == "waiting_them" else "对方等我"
         person_info = f" ({person})" if person else ""
@@ -490,6 +493,8 @@ async def _handle_work_item(params: dict) -> str:
             due_date=params.get("due_date", ""),
             milestone=params.get("milestone", ""),
             tags=params.get("tags"),
+            note=params.get("note", ""),
+            user_id=_ctx.user_id,
         )
         await _emit_event("work_item_added", f"新工作项: {title[:30]}", title)
         return f"已创建工作项: {title} (进度: {row['progress_pct']}%)"
@@ -807,9 +812,10 @@ tool_def_summary = ToolDefinition(
 async def _handle_summary(params: dict) -> str:
     from core.daily_context import get_full_context
     pid = _ctx.position_id
+    uid = _ctx.user_id
     day = params.get("date")
 
-    ctx = await get_full_context(pid, day)
+    ctx = await get_full_context(pid, day, user_id=uid)
     parts = []
 
     # 重点任务
@@ -858,7 +864,9 @@ async def _handle_summary(params: dict) -> str:
             lines.append(f"  - {status_tag}{w['title']} ({w['progress_pct']}%)")
         parts.append(f"进行中工作项 ({len(active)} 项):\n" + "\n".join(lines))
 
-    return "\n\n".join(parts)
+    result = "\n\n".join(parts)
+    result += "\n\n[以上为系统真实数据，请基于上述数据如实回复用户，不要补充或编造不存在的信息]"
+    return result
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -975,7 +983,7 @@ async def _handle_check_risks(params: dict) -> str:
         risks = await engine.evaluate(position_id=pid, user_id=uid)
 
         if not risks:
-            return "当前无活跃风险，一切正常。"
+            return "当前无活跃风险，一切正常。\n[以上为系统真实检查结果，请如实告知用户，不要编造不存在的风险]"
 
         severity_map = {"critical": "严重", "high": "高", "medium": "中", "low": "低"}
         parts = [f"检测到 {len(risks)} 项风险:\n"]
@@ -989,7 +997,9 @@ async def _handle_check_risks(params: dict) -> str:
                 parts.append(f"  建议: {rd['suggested_action']}")
             parts.append("")
 
-        return "\n".join(parts)
+        result = "\n".join(parts)
+        result += "\n[以上为系统真实检查结果，请基于上述数据如实回复，不要补充或编造不存在的风险]"
+        return result
     except Exception as e:
         return f"风险检查暂不可用: {e}"
 

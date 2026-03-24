@@ -64,21 +64,39 @@ dashboard:
       name: "平台DAU"
       unit: ""
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "platform_dau"
+        refresh: "1h"
     - key: "advertiser_count"
       name: "活跃广告主"
       unit: ""
       direction: "higher_is_better"
+      source:
+        type: "manual"
     - key: "self_serve_ratio"
       name: "自助投放率"
       unit: "%"
       target: ">60"
       direction: "higher_is_better"
+      source:
+        type: "manual"
     - key: "pending_requirements"
       name: "待评审需求"
       unit: ""
+      source:
+        type: "computed"
 
 knowledge_scope:
   - "广告平台PRD模板"
   - "产品设计规范"
   - "竞品分析报告"
   - "广告行业标准"
+
+onboarding:
+  tip: "辅助投放平台产品设计与PRD撰写"
+  prompts:
+    - "帮我分析主流DSP平台的自助投放功能对比"
+    - "广告主创意管理模块的PRD需要包含哪些核心要素？"
+    - "自助投放率不到50%，帮我梳理影响广告主自助操作的体验瓶颈"

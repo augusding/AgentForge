@@ -1,6 +1,6 @@
 import { useState, useEffect, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { GitBranch, AlertCircle, RotateCw, Copy, Check, BookOpen, ChevronDown, ThumbsUp, ThumbsDown } from 'lucide-react'
+import { GitBranch, AlertCircle, RotateCw, Copy, Check, BookOpen, ChevronDown, ThumbsUp, ThumbsDown, Zap } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { sendSignal } from '../../api/analytics'
 import { trackAdoption, trackIgnored } from '../../utils/signalTracker'
@@ -53,6 +53,27 @@ function CitationBar({ citations }: { citations: import('../../types/chat').Cita
         </div>
       )}
     </div>
+  )
+}
+
+// ── Skill 执行徽章 ──
+function SkillBadge({ skill }: { skill: import('../../types/chat').SkillInfo }) {
+  const reqLen = skill.tools_required.length
+  const compliance = reqLen > 0
+    ? skill.tools_called.filter(t => skill.tools_required.includes(t)).length / reqLen
+    : 1
+  const color = reqLen === 0
+    ? 'bg-accent/10 text-accent border-accent/20'
+    : compliance >= 1 ? 'bg-green-500/10 text-green-400 border-green-500/20'
+    : compliance >= 0.5 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+    : 'bg-red-500/10 text-red-400 border-red-500/20'
+
+  return (
+    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${color}`}>
+      <Zap size={9} />
+      {skill.name}
+      {reqLen > 0 && <span className="opacity-70">{Math.round(compliance * 100)}%</span>}
+    </span>
   )
 }
 
@@ -494,6 +515,7 @@ function MessageBubble({ message, isStreaming }: Props) {
         {/* Header */}
         <div className="flex items-center gap-2 mb-1">
           <span className="text-xs font-semibold text-text">{agent_name || 'AI 助手'}</span>
+          {!isStreaming && message.skill && <SkillBadge skill={message.skill} />}
           {!isStreaming && (
             <span className="text-[10px] text-text-muted">{dayjs(created_at).format('HH:mm')}</span>
           )}
@@ -514,23 +536,7 @@ function MessageBubble({ message, isStreaming }: Props) {
           )}
         </div>
 
-        {/* 流式中：过程区（工具 / 推理 / 计划）显示在回答上方 */}
-        {isStreaming && hasProcess && (
-          <div className="mb-1.5">
-            {message.reasoning && (
-              <ReasoningBlock content={message.reasoning} phase={message.reasoning_phase} isStreaming={isStreaming} />
-            )}
-            {message.solo_plan && <PlanCollapse plan={message.solo_plan} />}
-            {message.solo_thinking && message.solo_thinking.length > 0 && (
-              <ThinkingCollapse thoughts={message.solo_thinking} isStreaming={isStreaming} />
-            )}
-            {message.solo_tools && message.solo_tools.length > 0 && (
-              <ToolStepsCollapse tools={message.solo_tools} isStreaming={isStreaming} />
-            )}
-          </div>
-        )}
-
-        {/* 回答气泡 */}
+        {/* 统一气泡：过程块 + 回答内容 + 文件 */}
         <div
           className="chat-bubble rounded-2xl rounded-tl-md px-4 py-3 border overflow-hidden"
           style={{
@@ -538,6 +544,23 @@ function MessageBubble({ message, isStreaming }: Props) {
             borderColor: 'var(--color-agent-bubble-border)',
           }}
         >
+          {/* 过程区 */}
+          {hasProcess && (
+            <div className={content ? 'mb-2' : ''}>
+              {message.reasoning && (
+                <ReasoningBlock content={message.reasoning} phase={message.reasoning_phase} isStreaming={!!isStreaming} />
+              )}
+              {message.solo_plan && <PlanCollapse plan={message.solo_plan} />}
+              {message.solo_thinking && message.solo_thinking.length > 0 && (
+                <ThinkingCollapse thoughts={message.solo_thinking} isStreaming={!!isStreaming} />
+              )}
+              {message.solo_tools && message.solo_tools.length > 0 && (
+                <ToolStepsCollapse tools={message.solo_tools} isStreaming={!!isStreaming} />
+              )}
+            </div>
+          )}
+
+          {/* 回答内容 */}
           {content ? (
             isStreaming ? (
               <>
@@ -553,39 +576,23 @@ function MessageBubble({ message, isStreaming }: Props) {
             <WaitingText message={message} />
           ) : null}
           {!isStreaming && message.citations && <CitationBar citations={message.citations} />}
+
+          {/* 文件卡片 */}
+          {message.solo_files && message.solo_files.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {message.solo_files.map((f, i) => (
+                <motion.div
+                  key={`${f.filename}-${i}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.1, duration: 0.3, ease: 'easeOut' }}
+                >
+                  <FileCard file={f} />
+                </motion.div>
+              ))}
+            </div>
+          )}
         </div>
-
-        {/* 文件卡片 */}
-        {message.solo_files && message.solo_files.length > 0 && (
-          <div className="mt-3 space-y-2">
-            {message.solo_files.map((f, i) => (
-              <motion.div
-                key={`${f.filename}-${i}`}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1, duration: 0.3, ease: 'easeOut' }}
-              >
-                <FileCard file={f} />
-              </motion.div>
-            ))}
-          </div>
-        )}
-
-        {/* 流式结束后：过程折叠 */}
-        {!isStreaming && hasProcess && (
-          <div className="mt-2">
-            {message.reasoning && (
-              <ReasoningBlock content={message.reasoning} phase={message.reasoning_phase} isStreaming={false} />
-            )}
-            {message.solo_plan && <PlanCollapse plan={message.solo_plan} />}
-            {message.solo_thinking && message.solo_thinking.length > 0 && (
-              <ThinkingCollapse thoughts={message.solo_thinking} isStreaming={false} />
-            )}
-            {message.solo_tools && message.solo_tools.length > 0 && (
-              <ToolStepsCollapse tools={message.solo_tools} isStreaming={false} />
-            )}
-          </div>
-        )}
 
         {showMeta && (
           <HoverMeta model={model_used} tokens={tokens_used} duration={duration_ms ?? undefined} />

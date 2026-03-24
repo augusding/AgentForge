@@ -51,6 +51,7 @@ qrcode[pil]>=7.4
 
 # Audio Processing
 pydub>=0.25.1
+faster-whisper>=1.0.0
 
 # Web Scraping
 beautifulsoup4>=4.12.0

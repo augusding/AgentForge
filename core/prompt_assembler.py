@@ -175,10 +175,12 @@ class PromptAssembler:
         return "\n".join(lines)
 
     def _build_skill_guidance(self, skills: list) -> str:
-        """Skill 策略注入 — 教 LLM 该类任务的最佳做法"""
+        """Skill 策略注入 — 强制 LLM 按策略执行"""
+        import json as _json
         lines = [
-            "[任务策略]",
-            "以下是针对当前任务匹配到的专业技能策略，请参考执行:",
+            "[任务策略 - 必须执行]",
+            "当前任务匹配到专业技能策略，你必须严格按照以下策略执行此任务。",
+            "不按策略执行将被视为执行失败。",
         ]
         for s in skills[:2]:
             name = s.get("display_name") or s.get("name", "")
@@ -186,4 +188,16 @@ class PromptAssembler:
             if guidance:
                 lines.append(f"\n--- {name} ---")
                 lines.append(guidance)
+            # 解析 tools_required，显式列出必须调用的工具
+            tools_req = s.get("tools_required", "[]")
+            if isinstance(tools_req, str):
+                try:
+                    tools_req = _json.loads(tools_req)
+                except Exception:
+                    tools_req = []
+            if tools_req:
+                lines.append("\n必须使用的工具（按顺序）:")
+                for i, t in enumerate(tools_req, 1):
+                    lines.append(f"  {i}. {t}")
+                lines.append("执行要求: 必须调用上述全部工具完成任务。跳过任何工具将导致任务不完整。")
         return "\n".join(lines)

@@ -73,23 +73,45 @@ dashboard:
       unit: ""
       target: ">0.75"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "ctr_accuracy"
+        refresh: "1h"
     - key: "cvr_accuracy"
       name: "CVR预估AUC"
       unit: ""
       target: ">0.70"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "cvr_accuracy"
+        refresh: "1h"
     - key: "ivt_rate"
       name: "无效流量率"
       unit: "%"
       target: "<3"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "ivt_rate"
+        refresh: "1h"
     - key: "advertiser_roi"
       name: "广告主平均ROI"
       unit: "x"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "advertiser_roi"
+        refresh: "1h"
     - key: "running_experiments"
       name: "进行中实验"
       unit: ""
+      source:
+        type: "manual"
 
 knowledge_scope:
   - "策略设计方法论"
@@ -97,3 +119,10 @@ knowledge_scope:
   - "算法指标定义"
   - "反作弊规则库"
   - "行业策略白皮书"
+
+onboarding:
+  tip: "协助投放策略设计与A/B实验分析"
+  prompts:
+    - "帮我设计一个oCPM出价策略的A/B实验分流方案"
+    - "当前无效流量率偏高，有哪些反作弊规则可以加强？"
+    - "Lookalike扩量的CTR预估准确率如何，需要调整定向策略吗？"

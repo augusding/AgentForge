@@ -113,6 +113,15 @@ MIGRATION_COLUMNS = [
     ("distilled_into", "TEXT"),
     ("access_count", "INTEGER DEFAULT 0"),
     ("last_accessed_at", "TEXT"),
+    # V7.8: 用户级隔离
+    ("org_id", "TEXT DEFAULT ''"),
+    ("user_id", "TEXT DEFAULT ''"),
+]
+
+# V7.8: playbook 表迁移列
+PLAYBOOK_MIGRATION_COLUMNS = [
+    ("org_id", "TEXT DEFAULT ''"),
+    ("user_id", "TEXT DEFAULT ''"),
 ]
 
 
@@ -181,6 +190,17 @@ class MemoryStore:
             await db.execute(CREATE_PLAYBOOK_SQL)
             for sql in CREATE_PLAYBOOK_INDEX_SQL:
                 await db.execute(sql)
+
+            # V7.8: Playbook 用户隔离迁移
+            try:
+                cursor = await db.execute("PRAGMA table_info(playbook)")
+                pb_cols = {row[1] for row in await cursor.fetchall()}
+                for col_name, col_def in PLAYBOOK_MIGRATION_COLUMNS:
+                    if col_name not in pb_cols:
+                        await db.execute(f"ALTER TABLE playbook ADD COLUMN {col_name} {col_def}")
+                        logger.info("迁移: playbook 表新增列 %s", col_name)
+            except Exception as e:
+                logger.warning("playbook 表迁移跳过: %s", e)
 
             # V4: Skill Records 表（技能熟练度追踪）
             await db.execute("""
@@ -1481,6 +1501,142 @@ class MemoryStore:
                 for r in rows
             ]
 
+    async def get_workstation_events_aggregated(
+        self, user_id: str, time_range: str = "week",
+    ) -> dict:
+        """
+        聚合工位事件统计。
+
+        time_range:
+          'week'  → 按天分组 (本周 Mon-Sun)
+          'month' → 按周分组 (本月 W1-W5)
+        """
+        await self.init()
+        from datetime import date, timedelta
+
+        today = date.today()
+
+        if time_range == "week":
+            # 本周一 ~ 今天
+            start = today - timedelta(days=today.weekday())
+            start_str = start.isoformat()
+            group_expr = "date(created_at)"
+            label_key = "date"
+        else:
+            # 本月1号 ~ 今天（不含明天）
+            import calendar
+            start = today.replace(day=1)
+            start_str = start.isoformat()
+            end_str = (today + timedelta(days=1)).isoformat()
+            label_key = "week"
+            _, days_in_month = calendar.monthrange(today.year, today.month)
+
+            # 按日期所在的7天区间分组: 1-7→0, 8-14→1, 15-21→2, 22-28→3, 29-31→4
+            group_expr = "CAST((CAST(strftime('%d', created_at) AS INTEGER) - 1) / 7 AS INTEGER)"
+
+            # 预计算各区间 label + 日期范围
+            # (slot_key, label, date_from, date_to)
+            week_slots: list[tuple[str, str, str, str]] = []
+            for slot in range(5):
+                d_start = slot * 7 + 1
+                d_end = min(d_start + 6, days_in_month)
+                if d_start > days_in_month:
+                    break
+                df = today.replace(day=d_start).isoformat()
+                dt = today.replace(day=d_end).isoformat()
+                week_slots.append(
+                    (str(slot), f"{today.month}/{d_start}-{d_end}", df, dt)
+                )
+
+        async with self._connect() as db:
+            # 分组统计（月视图加 end 限制，不查未来数据）
+            if time_range == "month":
+                end_clause = " AND created_at < ?"
+                params: tuple = (user_id, start_str, end_str)
+            else:
+                end_clause = ""
+                params = (user_id, start_str)
+
+            cursor = await db.execute(
+                f"SELECT {group_expr} AS grp, event_type, COUNT(*) as cnt "
+                f"FROM workstation_events "
+                f"WHERE user_id = ? AND created_at >= ?{end_clause} "
+                f"GROUP BY grp, event_type ORDER BY grp",
+                params,
+            )
+            rows = await cursor.fetchall()
+
+            # 总计统计
+            cursor2 = await db.execute(
+                "SELECT event_type, COUNT(*) FROM workstation_events "
+                f"WHERE user_id = ? AND created_at >= ?{end_clause} GROUP BY event_type",
+                params,
+            )
+            totals_rows = await cursor2.fetchall()
+            totals = {r[0]: r[1] for r in totals_rows}
+
+            # 组装按组分组的数据
+            groups: dict[str, dict] = {}
+            for grp, event_type, cnt in rows:
+                # month slot 是数字需要归一化，week date 是字符串直接用
+                grp_str = str(int(grp)) if time_range == "month" else str(grp)
+                if grp_str not in groups:
+                    groups[grp_str] = {label_key: grp_str, "total": 0, "by_type": {}}
+                groups[grp_str]["by_type"][event_type] = cnt
+                groups[grp_str]["total"] += cnt
+
+            # 填充缺失的日期/周，只到今天
+            if time_range == "week":
+                for i in range(7):
+                    d = start + timedelta(days=i)
+                    if d > today:
+                        break
+                    ds = d.isoformat()
+                    if ds not in groups:
+                        groups[ds] = {"date": ds, "total": 0, "by_type": {}}
+            else:
+                today_slot = (today.day - 1) // 7  # 今天属于哪个区间
+                for slot_key, label, df, dt in week_slots:
+                    if int(slot_key) > today_slot:
+                        break  # 不显示未来的周区间
+                    if slot_key not in groups:
+                        groups[slot_key] = {"week": slot_key, "total": 0, "by_type": {},
+                                            "label": label, "date_from": df, "date_to": dt}
+                    else:
+                        groups[slot_key]["label"] = label
+                        groups[slot_key]["date_from"] = df
+                        groups[slot_key]["date_to"] = dt
+
+            # 排序
+            sorted_groups = sorted(groups.values(), key=lambda g: g.get(label_key, ""))
+
+            # 最近事件（周/月视图也需要少量具体事件供展开）
+            cursor3 = await db.execute(
+                "SELECT id, event_type, title, summary, status, context_id, "
+                "context_data, position_id, created_at "
+                f"FROM workstation_events WHERE user_id = ? AND created_at >= ?{end_clause} "
+                "ORDER BY created_at DESC LIMIT 50",
+                params,
+            )
+            recent_rows = await cursor3.fetchall()
+            recent = [
+                {
+                    "id": r[0], "event_type": r[1], "title": r[2], "summary": r[3],
+                    "status": r[4], "context_id": r[5],
+                    "context_data": json.loads(r[6] or "{}"),
+                    "position_id": r[7], "created_at": r[8],
+                }
+                for r in recent_rows
+            ]
+
+        return {
+            "time_range": time_range,
+            "start_date": start_str,
+            "totals": totals,
+            "groups": sorted_groups,
+            "events": recent,
+        }
+
     async def dismiss_workstation_event(self, event_id: str) -> None:
         """Dismiss/collapse a workstation event."""
         await self.init()
@@ -1507,8 +1663,9 @@ class MemoryStore:
         importance_label: str = "medium",
         scope: str = "private",
         related_to: str | None = None,
-        # V14: 组织隔离
+        # V14: 组织隔离 / V7.8: 用户隔离
         org_id: str = "",
+        user_id: str = "",
     ) -> MemoryEntry:
         """
         存储一条记忆。
@@ -1539,12 +1696,12 @@ class MemoryStore:
                 """INSERT INTO memories
                    (id, agent_id, content, type, importance, mission_id, created_at,
                     decay_weight, embedding_id, category, source, importance_label,
-                    scope, related_to, is_distilled, access_count, org_id)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)""",
+                    scope, related_to, is_distilled, access_count, org_id, user_id)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)""",
                 (entry.id, entry.agent_id, entry.content, entry.type,
                  entry.importance, entry.mission_id or "", entry.created_at,
                  entry.decay_weight, embedding_id, entry.category, entry.source,
-                 entry.importance_label, entry.scope, entry.related_to or "", org_id),
+                 entry.importance_label, entry.scope, entry.related_to or "", org_id, user_id),
             )
             await db.commit()
 
@@ -1553,11 +1710,11 @@ class MemoryStore:
 
     # ── 查询 ──────────────────────────────────────────────
 
-    async def get_short_term(self, agent_id: str, limit: int = 20, org_id: str = "") -> list[MemoryEntry]:
+    async def get_short_term(self, agent_id: str, limit: int = 20, org_id: str = "", user_id: str = "") -> list[MemoryEntry]:
         """获取 Agent 的短期记忆（按时间倒序）。"""
-        return await self._query(agent_id, "short_term", limit, org_id=org_id)
+        return await self._query(agent_id, "short_term", limit, org_id=org_id, user_id=user_id)
 
-    async def get_long_term(self, agent_id: str, limit: int = 10, org_id: str = "") -> list[MemoryEntry]:
+    async def get_long_term(self, agent_id: str, limit: int = 10, org_id: str = "", user_id: str = "") -> list[MemoryEntry]:
         """获取 Agent 的长期记忆（按重要度倒序）。"""
         await self.init()
         async with self._connect() as db:
@@ -1569,13 +1726,16 @@ class MemoryStore:
             if org_id:
                 sql += " AND org_id = ?"
                 params.append(org_id)
+            if user_id:
+                sql += " AND user_id = ?"
+                params.append(user_id)
             sql += " ORDER BY importance DESC, created_at DESC LIMIT ?"
             params.append(limit)
             cursor = await db.execute(sql, params)
             rows = await cursor.fetchall()
             return [self._row_to_entry(r) for r in rows]
 
-    async def get_by_mission(self, agent_id: str, mission_id: str, org_id: str = "") -> list[MemoryEntry]:
+    async def get_by_mission(self, agent_id: str, mission_id: str, org_id: str = "", user_id: str = "") -> list[MemoryEntry]:
         """获取某次任务相关的记忆。"""
         await self.init()
         async with self._connect() as db:
@@ -1587,12 +1747,15 @@ class MemoryStore:
             if org_id:
                 sql += " AND org_id = ?"
                 params.append(org_id)
+            if user_id:
+                sql += " AND user_id = ?"
+                params.append(user_id)
             sql += " ORDER BY created_at ASC"
             cursor = await db.execute(sql, params)
             rows = await cursor.fetchall()
             return [self._row_to_entry(r) for r in rows]
 
-    async def get_all(self, agent_id: str, limit: int = 50, org_id: str = "") -> list[MemoryEntry]:
+    async def get_all(self, agent_id: str, limit: int = 50, org_id: str = "", user_id: str = "") -> list[MemoryEntry]:
         """获取 Agent 的所有记忆。"""
         await self.init()
         async with self._connect() as db:
@@ -1604,13 +1767,16 @@ class MemoryStore:
             if org_id:
                 sql += " AND org_id = ?"
                 params.append(org_id)
+            if user_id:
+                sql += " AND user_id = ?"
+                params.append(user_id)
             sql += " ORDER BY created_at DESC LIMIT ?"
             params.append(limit)
             cursor = await db.execute(sql, params)
             rows = await cursor.fetchall()
             return [self._row_to_entry(r) for r in rows]
 
-    async def count(self, agent_id: str, type: str | None = None, org_id: str = "") -> int:
+    async def count(self, agent_id: str, type: str | None = None, org_id: str = "", user_id: str = "") -> int:
         """统计记忆数量。"""
         await self.init()
         async with self._connect() as db:
@@ -1622,6 +1788,9 @@ class MemoryStore:
             if org_id:
                 sql += " AND org_id = ?"
                 params.append(org_id)
+            if user_id:
+                sql += " AND user_id = ?"
+                params.append(user_id)
             cursor = await db.execute(sql, params)
             row = await cursor.fetchone()
             return row[0] if row else 0
@@ -1664,18 +1833,19 @@ class MemoryStore:
             await db.commit()
             return db.total_changes > 0
 
-    async def delete_old_short_term(self, agent_id: str, keep: int = 20) -> int:
+    async def delete_old_short_term(self, agent_id: str, keep: int = 20, user_id: str = "") -> int:
         """清理旧的短期记忆，仅保留最近 keep 条。"""
         await self.init()
         async with self._connect() as db:
-            # 找到保留的最小 rowid
-            cursor = await db.execute(
-                """SELECT id FROM memories
-                   WHERE agent_id = ? AND type = 'short_term'
-                   ORDER BY created_at DESC
-                   LIMIT -1 OFFSET ?""",
-                (agent_id, keep),
-            )
+            sql = """SELECT id FROM memories
+                   WHERE agent_id = ? AND type = 'short_term'"""
+            params: list = [agent_id]
+            if user_id:
+                sql += " AND user_id = ?"
+                params.append(user_id)
+            sql += " ORDER BY created_at DESC LIMIT -1 OFFSET ?"
+            params.append(keep)
+            cursor = await db.execute(sql, params)
             old_ids = [row[0] for row in await cursor.fetchall()]
             if not old_ids:
                 return 0
@@ -1689,19 +1859,27 @@ class MemoryStore:
             logger.info("清理短期记忆: agent=%s deleted=%d", agent_id, deleted)
             return deleted
 
-    async def clear(self, agent_id: str) -> int:
-        """清空 Agent 的全部记忆。"""
+    async def clear(self, agent_id: str, user_id: str = "", org_id: str = "") -> int:
+        """清空 Agent 的全部记忆（按用户隔离）。"""
         await self.init()
         async with self._connect() as db:
-            await db.execute("DELETE FROM memories WHERE agent_id = ?", (agent_id,))
+            sql = "DELETE FROM memories WHERE agent_id = ?"
+            params: list = [agent_id]
+            if user_id:
+                sql += " AND user_id = ?"
+                params.append(user_id)
+            if org_id:
+                sql += " AND org_id = ?"
+                params.append(org_id)
+            await db.execute(sql, params)
             await db.commit()
             deleted = db.total_changes
-            logger.info("清空记忆: agent=%s deleted=%d", agent_id, deleted)
+            logger.info("清空记忆: agent=%s user=%s deleted=%d", agent_id, user_id, deleted)
             return deleted
 
     # ── 内部 ──────────────────────────────────────────────
 
-    async def _query(self, agent_id: str, type: str, limit: int, org_id: str = "") -> list[MemoryEntry]:
+    async def _query(self, agent_id: str, type: str, limit: int, org_id: str = "", user_id: str = "") -> list[MemoryEntry]:
         await self.init()
         async with self._connect() as db:
             sql = """SELECT id, agent_id, content, type, importance, mission_id,
@@ -1712,6 +1890,9 @@ class MemoryStore:
             if org_id:
                 sql += " AND org_id = ?"
                 params.append(org_id)
+            if user_id:
+                sql += " AND user_id = ?"
+                params.append(user_id)
             sql += " ORDER BY created_at DESC LIMIT ?"
             params.append(limit)
             cursor = await db.execute(sql, params)
@@ -1838,6 +2019,7 @@ class MemoryStore:
         session_id: str,
         limit: int = 20,
         org_id: str = "",
+        user_id: str = "",
     ) -> list[dict]:
         """
         获取指定 session 的最近 N 条对话消息。
@@ -1847,33 +2029,29 @@ class MemoryStore:
         """
         await self.init()
         async with self._connect() as db:
-            # 子查询取最新 N 条，外层按正序返回
+            # 构建 WHERE 条件：session_id 必选，org_id/user_id 可选
+            where_parts = ["session_id = ?"]
+            params: list = [session_id]
             if org_id:
-                cursor = await db.execute(
-                    """SELECT role, content, agent_id, agent_name, created_at
-                       FROM (
-                           SELECT id, role, content, agent_id, agent_name, created_at
-                           FROM conversation_messages
-                           WHERE session_id = ? AND org_id = ?
-                           ORDER BY id DESC
-                           LIMIT ?
-                       ) sub
-                       ORDER BY id ASC""",
-                    (session_id, org_id, limit),
-                )
-            else:
-                cursor = await db.execute(
-                    """SELECT role, content, agent_id, agent_name, created_at
-                       FROM (
-                           SELECT id, role, content, agent_id, agent_name, created_at
-                           FROM conversation_messages
-                           WHERE session_id = ?
-                           ORDER BY id DESC
-                           LIMIT ?
-                       ) sub
-                       ORDER BY id ASC""",
-                    (session_id, limit),
-                )
+                where_parts.append("org_id = ?")
+                params.append(org_id)
+            if user_id:
+                where_parts.append("user_id = ?")
+                params.append(user_id)
+            where_clause = " AND ".join(where_parts)
+            params.append(limit)
+            cursor = await db.execute(
+                f"""SELECT role, content, agent_id, agent_name, created_at
+                    FROM (
+                        SELECT id, role, content, agent_id, agent_name, created_at
+                        FROM conversation_messages
+                        WHERE {where_clause}
+                        ORDER BY id DESC
+                        LIMIT ?
+                    ) sub
+                    ORDER BY id ASC""",
+                tuple(params),
+            )
             rows = await cursor.fetchall()
         return [
             {
@@ -2145,7 +2323,7 @@ class MemoryStore:
             if org_id:
                 where_parts.append("(cs.org_id = ? OR cm.org_id = ?)")
                 params.extend([org_id, org_id])
-            if user_id and not org_id:
+            if user_id:
                 where_parts.append("(cs.user_id = ? OR cm.user_id = ?)")
                 params.extend([user_id, user_id])
             where_clause = f"WHERE {' AND '.join(where_parts)}" if where_parts else ""
@@ -2238,14 +2416,20 @@ class MemoryStore:
             )
             await db.commit()
 
-    async def get_session_feedbacks(self, session_id: str) -> list[dict]:
+    async def get_session_feedbacks(self, session_id: str, user_id: str = "") -> list[dict]:
         """获取指定会话的所有反馈。"""
         await self.init()
         async with self._connect() as db:
-            cursor = await db.execute(
-                "SELECT message_id, rating, reason, created_at FROM message_feedback WHERE session_id = ?",
-                (session_id,),
-            )
+            if user_id:
+                cursor = await db.execute(
+                    "SELECT message_id, rating, reason, created_at FROM message_feedback WHERE session_id = ? AND user_id = ?",
+                    (session_id, user_id),
+                )
+            else:
+                cursor = await db.execute(
+                    "SELECT message_id, rating, reason, created_at FROM message_feedback WHERE session_id = ?",
+                    (session_id,),
+                )
             rows = await cursor.fetchall()
             return [
                 {"message_id": r[0], "rating": r[1], "reason": r[2], "created_at": r[3]}
@@ -2340,6 +2524,145 @@ class MemoryStore:
             )
             rows = await cursor.fetchall()
             return [{"date": r[0], "tokens": r[1], "count": r[2]} for r in rows]
+
+    async def get_period_stats(self, user_id: str, time_range: str = "week") -> dict:
+        """
+        获取指定时间段的综合统计（用于周/月洞察面板）。
+
+        返回: {
+          period, start_date,
+          usage: {total_sessions, total_tokens, total_messages, by_capability, daily_trend},
+          events: {total, by_type},
+          feedback: {up, down},
+          patterns: {new_count, total_count},
+          playbook: {active_rules, new_rules},
+        }
+        """
+        await self.init()
+        from datetime import date, timedelta
+
+        today = date.today()
+        if time_range == "week":
+            start = today - timedelta(days=today.weekday())
+        else:
+            start = today.replace(day=1)
+        start_str = start.isoformat()
+
+        result: dict = {"period": time_range, "start_date": start_str}
+
+        async with self._connect() as db:
+            # ── 用量统计 ──
+            cursor = await db.execute(
+                """SELECT COUNT(DISTINCT session_id), SUM(tokens_used), COUNT(*),
+                          capability
+                   FROM usage_analytics
+                   WHERE user_id = ? AND created_at >= ?
+                   GROUP BY capability""",
+                (user_id, start_str),
+            )
+            rows = await cursor.fetchall()
+            total_sessions = set()
+            total_tokens = 0
+            total_messages = 0
+            by_capability: dict = {}
+            for r in rows:
+                total_sessions.add(r[0])
+                total_tokens += r[1] or 0
+                total_messages += r[2] or 0
+                by_capability[r[3]] = {"tokens": r[1] or 0, "count": r[2] or 0}
+
+            # 每日趋势
+            cursor2 = await db.execute(
+                """SELECT DATE(created_at) as day, COUNT(*), SUM(tokens_used)
+                   FROM usage_analytics
+                   WHERE user_id = ? AND created_at >= ?
+                   GROUP BY day ORDER BY day""",
+                (user_id, start_str),
+            )
+            daily_trend = [{"date": r[0], "count": r[1], "tokens": r[2] or 0}
+                           for r in await cursor2.fetchall()]
+
+            result["usage"] = {
+                "total_sessions": len(total_sessions),
+                "total_tokens": total_tokens,
+                "total_messages": total_messages,
+                "by_capability": by_capability,
+                "daily_trend": daily_trend,
+            }
+
+            # ── 事件统计 ──
+            cursor3 = await db.execute(
+                """SELECT event_type, COUNT(*) FROM workstation_events
+                   WHERE user_id = ? AND created_at >= ?
+                   GROUP BY event_type""",
+                (user_id, start_str),
+            )
+            evt_rows = await cursor3.fetchall()
+            events_by_type = {r[0]: r[1] for r in evt_rows}
+            result["events"] = {
+                "total": sum(events_by_type.values()),
+                "by_type": events_by_type,
+            }
+
+            # ── 反馈统计 ──
+            cursor4 = await db.execute(
+                """SELECT rating, COUNT(*) FROM message_feedback
+                   WHERE created_at >= ? AND user_id = ?
+                   GROUP BY rating""",
+                (start_str, user_id),
+            )
+            fb_rows = await cursor4.fetchall()
+            feedback = {r[0]: r[1] for r in fb_rows}
+            result["feedback"] = {
+                "up": feedback.get("up", 0),
+                "down": feedback.get("down", 0),
+            }
+
+            # ── 学习模式统计 ──
+            try:
+                cursor5 = await db.execute(
+                    """SELECT COUNT(*) FROM user_patterns
+                       WHERE user_id = ? AND created_at >= ?""",
+                    (user_id, start_str),
+                )
+                new_patterns = (await cursor5.fetchone())[0] or 0
+                cursor6 = await db.execute(
+                    "SELECT COUNT(*) FROM user_patterns WHERE user_id = ?",
+                    (user_id,),
+                )
+                total_patterns = (await cursor6.fetchone())[0] or 0
+            except Exception:
+                new_patterns = 0
+                total_patterns = 0
+            result["patterns"] = {"new_count": new_patterns, "total_count": total_patterns}
+
+            # ── Playbook 统计 ──
+            try:
+                cursor7 = await db.execute(
+                    """SELECT COUNT(*), SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END)
+                       FROM playbook WHERE status = 'active'""",
+                    (start_str,),
+                )
+                pb_row = await cursor7.fetchone()
+                result["playbook"] = {
+                    "active_rules": pb_row[0] or 0,
+                    "new_rules": pb_row[1] or 0,
+                }
+            except Exception:
+                result["playbook"] = {"active_rules": 0, "new_rules": 0}
+
+            # ── 最忙时段（按小时）──
+            cursor8 = await db.execute(
+                """SELECT CAST(strftime('%%H', created_at) AS INTEGER) as hour, COUNT(*)
+                   FROM usage_analytics
+                   WHERE user_id = ? AND created_at >= ?
+                   GROUP BY hour ORDER BY COUNT(*) DESC LIMIT 3""",
+                (user_id, start_str),
+            )
+            peak_hours = [{"hour": r[0], "count": r[1]} for r in await cursor8.fetchall()]
+            result["peak_hours"] = peak_hours
+
+        return result
 
     async def save_user_signal(
         self, session_id: str, message_id: str, signal_type: str,

@@ -222,6 +222,70 @@ class LearnedPatternsStore:
             await db.commit()
             return True
 
+    async def boost_confidence(
+        self,
+        user_id: str,
+        position_id: str,
+        pattern_key: str,
+        org_id: str = "",
+        boost_amount: float = 0.1,
+    ) -> bool:
+        """
+        正反馈：提升匹配到的 pattern 的置信度。
+
+        触发场景：
+        - 用户对 AI 回复点了👍
+        - 用户采纳了意图路由的建议（执行了匹配的工作流）
+
+        置信度上限 0.98。
+        """
+        await self.init()
+        async with aiosqlite.connect(self.db_path) as db:
+            cursor = await db.execute(
+                """SELECT id, confidence FROM learned_patterns
+                   WHERE user_id = ? AND position_id = ? AND org_id = ?
+                   AND pattern_type = 'query_mapping' AND pattern_key = ?""",
+                (user_id, position_id, org_id, pattern_key),
+            )
+            row = await cursor.fetchone()
+            if not row:
+                return False
+
+            old_id, old_conf = row
+            new_conf = min(old_conf + boost_amount, 0.98)
+
+            await db.execute(
+                "UPDATE learned_patterns SET confidence = ? WHERE id = ?",
+                (new_conf, old_id),
+            )
+            await db.commit()
+            logger.info("学习映射增强: user=%s key='%s' conf=%.2f->%.2f",
+                        user_id, pattern_key, old_conf, new_conf)
+            return True
+
+    async def decay_by_session(
+        self,
+        user_id: str,
+        position_id: str,
+        org_id: str = "",
+        previous_query: str = "",
+        decay_amount: float = 0.10,
+    ) -> bool:
+        """
+        隐性否定：用户在同一会话中改述/重试时，衰减上一次命中的 pattern。
+
+        比 decay_confidence 衰减幅度更小（0.10 vs 0.15），因为改述不一定是否定。
+        """
+        if not previous_query:
+            return False
+        return await self.decay_confidence(
+            user_id=user_id,
+            position_id=position_id,
+            pattern_key=previous_query[:100],
+            org_id=org_id,
+            decay_amount=decay_amount,
+        )
+
     async def find_matching_pattern(
         self,
         user_id: str,

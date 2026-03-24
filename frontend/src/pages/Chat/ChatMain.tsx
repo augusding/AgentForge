@@ -51,9 +51,10 @@ interface Props {
   positionName?: string
   positionPersonality?: string
   knowledgeScope?: string[]
+  onboarding?: { tip: string; prompts: string[] }
 }
 
-export default function ChatMain({ messages, mission, approvals, onResolveApproval, responding, streamingMessageId, onFileDrop, onSend, positionName, positionPersonality, knowledgeScope }: Props) {
+export default function ChatMain({ messages, mission, approvals, onResolveApproval, responding, streamingMessageId, onFileDrop, onSend, positionName, positionPersonality, knowledgeScope, onboarding }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -136,7 +137,7 @@ export default function ChatMain({ messages, mission, approvals, onResolveApprov
 
   return (
     <div
-      className="flex-1 flex flex-col min-w-0 relative"
+      className="flex-1 flex flex-col min-w-0 min-h-0 relative"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
@@ -185,11 +186,10 @@ export default function ChatMain({ messages, mission, approvals, onResolveApprov
               positionName={positionName}
               personality={positionPersonality || ''}
               knowledgeScope={knowledgeScope || []}
+              onboarding={onboarding}
               onSend={onSend}
             />
-          ) : (
-            <NoPositionPrompt />
-          )
+          ) : null
         ) : (
           <>
             {messages.map(msg => (

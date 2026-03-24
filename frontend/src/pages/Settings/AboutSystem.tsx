@@ -17,10 +17,10 @@ import {
   Server, Bot, RefreshCw, Lightbulb,
 } from 'lucide-react'
 
-type SectionId = 'philosophy' | 'architecture' | 'intelligence' | 'evolution' | 'scenarios' | 'tech'
+type SectionId = 'capabilities' | 'architecture' | 'intelligence' | 'evolution' | 'scenarios' | 'tech'
 
 const SECTIONS: { id: SectionId; label: string; icon: typeof Brain }[] = [
-  { id: 'philosophy', label: '设计哲学', icon: Lightbulb },
+  { id: 'capabilities', label: '平台能力', icon: Zap },
   { id: 'architecture', label: '核心架构', icon: Layers },
   { id: 'intelligence', label: '智能涌现', icon: Brain },
   { id: 'evolution', label: '自主进化', icon: TrendingUp },
@@ -29,7 +29,7 @@ const SECTIONS: { id: SectionId; label: string; icon: typeof Brain }[] = [
 ]
 
 export default function AboutSystem() {
-  const [active, setActive] = useState<SectionId>('philosophy')
+  const [active, setActive] = useState<SectionId>('capabilities')
 
   return (
     <div className="space-y-6">
@@ -75,7 +75,7 @@ export default function AboutSystem() {
 
       {/* Section Content */}
       <div className="min-h-[400px]">
-        {active === 'philosophy' && <PhilosophySection />}
+        {active === 'capabilities' && <CapabilitiesSection />}
         {active === 'architecture' && <ArchitectureSection />}
         {active === 'intelligence' && <IntelligenceSection />}
         {active === 'evolution' && <EvolutionSection />}
@@ -123,48 +123,101 @@ function SectionTitle({ title, subtitle }: { title: string; subtitle: string }) 
   )
 }
 
-/* ── 1. Design Philosophy ── */
-function PhilosophySection() {
+/* ── 0. Platform Capabilities (merged: Core Features + Design Philosophy) ── */
+function CapabilitiesSection() {
   return (
     <div className="space-y-5">
-      <SectionTitle title="设计哲学" subtitle="三个核心转变，从Agent幻想回归企业实际" />
+      <SectionTitle title="平台能力" subtitle="流程驱动、AI辅助的智能工位平台 -- 六大能力 + 三个设计原则" />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card icon={GitBranch} title="流程驱动，AI辅助" accent>
-          <p><strong>不是</strong>让AI自主决策，而是让<strong>确定性工作流做决策</strong>，AI在流程节点中执行。</p>
-          <p className="mt-1">就像工厂流水线 -- 流水线的路径是确定的，但每个工位上的工人（AI）可以灵活处理。</p>
-          <div className="mt-2 p-2 rounded bg-bg text-[10px] font-mono text-text-muted">
-            确定性工作流(DAG) + 概率性AI(LLM节点) = 可控的智能
+      {/* Design Principles Banner */}
+      <div className="rounded-xl border border-accent/20 bg-accent/5 p-4">
+        <h4 className="text-sm font-semibold text-text mb-2.5">设计原则</h4>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="flex items-start gap-2">
+            <div className="p-1.5 rounded bg-accent/15 text-accent shrink-0"><GitBranch size={14} /></div>
+            <div>
+              <div className="text-xs font-medium text-text">流程驱动，AI辅助</div>
+              <div className="text-[10px] text-text-secondary mt-0.5">确定性工作流做决策，AI在流程节点中执行。像流水线一样可控。</div>
+            </div>
           </div>
-        </Card>
+          <div className="flex items-start gap-2">
+            <div className="p-1.5 rounded bg-blue-500/15 text-blue-400 shrink-0"><Users size={14} /></div>
+            <div>
+              <div className="text-xs font-medium text-text">岗位取代Agent</div>
+              <div className="text-[10px] text-text-secondary mt-0.5">不让AI扮演人，给每个岗位配专属AI助手。岗位 = 角色 + 工具 + 知识 + 权限。</div>
+            </div>
+          </div>
+          <div className="flex items-start gap-2">
+            <div className="p-1.5 rounded bg-green-500/15 text-green-400 shrink-0"><Shield size={14} /></div>
+            <div>
+              <div className="text-xs font-medium text-text">可预期胜过万能</div>
+              <div className="text-[10px] text-text-secondary mt-0.5">每次按流程执行，结果可预期、可审计、可回溯。企业级AI的底线。</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-        <Card icon={Users} title="岗位取代Agent">
-          <p>抛弃"AI人格/灵魂"的概念。<strong>岗位(Position)</strong>才是企业的原子单元。</p>
-          <p className="mt-1">每个岗位 = 角色定义 + 工具集 + 知识库 + 工作流 + 权限。不是让AI扮演人，而是给人配AI助手。</p>
+      {/* Six Core Capabilities */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card icon={Users} title="智能岗位" accent>
+          <p>每个岗位配备<strong>专属AI助手</strong>，拥有独立的角色定义、工具集、知识库和权限边界。</p>
+          <p className="mt-1">15个预置岗位模板，覆盖产品、运营、技术、管理全链路。</p>
           <div className="mt-2 flex flex-wrap gap-1">
             <Pill>角色定义</Pill><Pill>专属工具</Pill><Pill>知识作用域</Pill><Pill>权限边界</Pill>
           </div>
         </Card>
 
-        <Card icon={Shield} title="可预期胜过万能">
-          <p>企业不需要"什么都能做但结果不确定"的AI，需要的是<strong>"每次都按流程做，结果可预期"</strong>。</p>
-          <p className="mt-1">合规性、可审计、可回溯 -- 这是企业级AI的底线，不是附加功能。</p>
+        <Card icon={Workflow} title="可视化工作流">
+          <p>拖拽式DAG工作流编辑器，支持<strong>17种内置节点</strong>：AI处理、HTTP请求、条件分支、审批、循环等。</p>
+          <p className="mt-1">确定性流程 + 概率性AI节点，结果可控可预期。支持自然语言创建工作流。</p>
           <div className="mt-2 flex flex-wrap gap-1">
-            <Pill>审批节点</Pill><Pill>执行日志</Pill><Pill>风险预警</Pill>
+            <Pill>DAG调度</Pill><Pill>并行执行</Pill><Pill>审批节点</Pill><Pill>定时触发</Pill>
+          </div>
+        </Card>
+
+        <Card icon={BookOpen} title="知识库RAG">
+          <p>结构化分块 + 中文向量嵌入 + BM25混合检索 + 重排序，构建<strong>岗位专属知识库</strong>。</p>
+          <p className="mt-1">支持 PDF/DOCX/TXT/MD 批量导入，BM25 快筛避免无效检索。</p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            <Pill>混合检索</Pill><Pill>中文优化</Pill><Pill>智能跳过</Pill><Pill>热度提权</Pill>
+          </div>
+        </Card>
+
+        <Card icon={MessageSquare} title="智能对话">
+          <p>基于岗位上下文的AI对话，自动注入<strong>知识库、历史记忆、用户偏好</strong>，支持34个内置工具自主调用。</p>
+          <p className="mt-1">Hook拦截器硬守护，确保AI行为安全可控。</p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            <Pill>上下文感知</Pill><Pill>记忆检索</Pill><Pill>工具调用</Pill><Pill>Hook守护</Pill>
+          </div>
+        </Card>
+
+        <Card icon={Brain} title="记忆与进化">
+          <p>三层记忆体系：<strong>行为信号 → 模式凝练 → Playbook蒸馏</strong>。系统从交互中自动学习，越用越聪明。</p>
+          <p className="mt-1">支持负反馈衰减和记忆管理，AI的偏好会跟随用户习惯变化而自动调整。</p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            <Pill>行为信号</Pill><Pill>Playbook蒸馏</Pill><Pill>记忆管理</Pill><Pill>负反馈衰减</Pill>
+          </div>
+        </Card>
+
+        <Card icon={Shield} title="企业级安全">
+          <p>沙箱执行、审批流程、操作审计、权限隔离，满足<strong>企业合规要求</strong>。</p>
+          <p className="mt-1">JWT认证、RBAC三级权限、Webhook签名、敏感信息脱敏。</p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            <Pill>沙箱隔离</Pill><Pill>审计日志</Pill><Pill>权限控制</Pill><Pill>PII脱敏</Pill>
           </div>
         </Card>
       </div>
 
       {/* Value Triangle */}
       <div className="rounded-lg border border-border bg-surface p-5">
-        <h4 className="text-sm font-semibold text-text mb-3">价值三角</h4>
+        <h4 className="text-sm font-semibold text-text mb-3">企业价值三角</h4>
         <div className="grid grid-cols-3 gap-4 text-center">
           <div className="space-y-1">
             <div className="w-10 h-10 mx-auto rounded-full bg-blue-500/10 flex items-center justify-center">
               <Workflow size={18} className="text-blue-400" />
             </div>
             <div className="text-xs font-medium text-text">行业模板</div>
-            <div className="text-[10px] text-text-muted">profiles/ 目录即一个行业方案<br/>复制即部署</div>
+            <div className="text-[10px] text-text-muted">profiles/ 目录即一个行业方案<br/>复制即部署，零开发上线</div>
           </div>
           <div className="space-y-1">
             <div className="w-10 h-10 mx-auto rounded-full bg-green-500/10 flex items-center justify-center">
@@ -261,7 +314,7 @@ function ArchitectureSection() {
           <div className="rounded-lg border border-amber-500/20 p-3 space-y-1.5">
             <div className="text-[9px] text-amber-400 font-medium tracking-wider">工作流引擎</div>
             <div className="space-y-1">
-              {['可视化 DAG 编排', '14种节点(AI/审批/条件...)', '拓扑排序 + 并行调度', '统一触发器(定时/Webhook)', '表达式引擎 {{ }}'].map(s => (
+              {['可视化 DAG 编排', '17种节点(AI/审批/条件...)', '拓扑排序 + 并行调度', '统一触发器(定时/Webhook)', '表达式引擎 {{ }}'].map(s => (
                 <div key={s} className="flex items-center gap-1">
                   <span className="w-1 h-1 rounded-full bg-amber-400 shrink-0" />
                   <span className="text-[9px] text-text-secondary">{s}</span>
@@ -274,7 +327,7 @@ function ArchitectureSection() {
           <div className="rounded-lg border border-cyan-500/20 p-3 space-y-1.5">
             <div className="text-[9px] text-cyan-400 font-medium tracking-wider">工具体系</div>
             <div className="space-y-1">
-              {['19个通用工具', '岗位专属工具集', '自定义工具(API/模板)', 'LLM 自主选择调用', '工具结果二次理解'].map(s => (
+              {['17个通用工具', '岗位专属工具集', '自定义工具(API/模板)', 'LLM 自主选择调用', '工具结果二次理解'].map(s => (
                 <div key={s} className="flex items-center gap-1">
                   <span className="w-1 h-1 rounded-full bg-cyan-400 shrink-0" />
                   <span className="text-[9px] text-text-secondary">{s}</span>
@@ -1051,7 +1104,7 @@ function IntelligenceSection() {
 function EvolutionSection() {
   return (
     <div className="space-y-5">
-      <SectionTitle title="自主学习与进化" subtitle="五步闭环 -- 每一步都在让系统变得更聪明" />
+      <SectionTitle title="自主学习与进化" subtitle="六步闭环 -- 行为信号 + 记忆蒸馏 + Playbook沉淀，每一步都在让系统变得更聪明" />
 
       {/* Overview: Design Philosophy */}
       <div className="rounded-xl border border-accent/20 bg-accent/5 p-5">
@@ -1197,18 +1250,44 @@ function EvolutionSection() {
           </div>
         </div>
 
+        <div className="flex justify-center"><span className="text-[9px] text-cyan-400">&#9660; MemoryDistiller + Playbook 蒸馏</span></div>
+
+        {/* Row 5: Memory Distillation */}
+        <div>
+          <div className="text-[9px] text-text-muted font-medium mb-1.5 tracking-wider">STEP 5 · 记忆蒸馏 (经验沉淀)</div>
+          <div className="rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-2.5">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded border border-border bg-surface px-1.5 py-2">
+                <div className="text-[9px] font-medium text-blue-400">短期记忆</div>
+                <div className="text-[8px] text-text font-medium mt-1">会话上下文</div>
+                <div className="text-[7px] text-text-muted mt-0.5">当前对话20条历史</div>
+              </div>
+              <div className="rounded border border-border bg-surface px-1.5 py-2">
+                <div className="text-[9px] font-medium text-amber-400">中期记忆</div>
+                <div className="text-[8px] text-text font-medium mt-1">蒸馏摘要</div>
+                <div className="text-[7px] text-text-muted mt-0.5">关键决策/偏好/待办</div>
+              </div>
+              <div className="rounded border border-border bg-surface px-1.5 py-2">
+                <div className="text-[9px] font-medium text-purple-400">长期记忆</div>
+                <div className="text-[8px] text-text font-medium mt-1">Playbook</div>
+                <div className="text-[7px] text-text-muted mt-0.5">可复用工作模式</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="flex justify-center"><span className="text-[9px] text-accent">&#9660; 结果回注到消息管线各层</span></div>
 
-        {/* Row 5: Injection Points */}
+        {/* Row 6: Injection Points */}
         <div>
-          <div className="text-[9px] text-text-muted font-medium mb-1.5 tracking-wider">STEP 5 · 体验优化 (进化结果注入)</div>
+          <div className="text-[9px] text-text-muted font-medium mb-1.5 tracking-wider">STEP 6 · 体验优化 (进化结果注入)</div>
           <div className="rounded-lg border border-accent/20 bg-accent/5 p-2.5">
             <div className="grid grid-cols-5 gap-1.5 text-center">
               {[
-                { target: 'IntentRouter\n第1级学习匹配', what: '意图映射', desc: '"跑日报"→秒懂', color: 'text-amber-400' },
+                { target: 'IntentRouter\n学习匹配', what: '意图映射', desc: '"跑日报"→秒懂', color: 'text-amber-400' },
                 { target: 'RAG\n重排序', what: '知识提权', desc: '常用文档自动置顶', color: 'text-green-400' },
-                { target: 'Prompt第4层\n偏好层', what: '风格适配', desc: '自动MD/精简/详细', color: 'text-purple-400' },
-                { target: 'Prompt第7层\n风险层', what: '主动预警', desc: 'AI开口就提醒风险', color: 'text-red-400' },
+                { target: 'Prompt\n偏好+Skill层', what: '风格+策略', desc: '偏好适配+Playbook', color: 'text-purple-400' },
+                { target: 'Prompt\n风险层', what: '主动预警', desc: 'AI开口就提醒风险', color: 'text-red-400' },
                 { target: '工位面板\n洞察区', what: '效率报告', desc: '"本周省了3小时"', color: 'text-cyan-400' },
               ].map(p => (
                 <div key={p.target} className="rounded border border-border bg-surface px-1.5 py-2">
@@ -1224,7 +1303,7 @@ function EvolutionSection() {
         {/* Grand Loop-back */}
         <div className="relative rounded-lg border border-accent/30 bg-gradient-to-r from-accent/5 to-purple-500/5 p-3">
           <div className="flex items-center justify-center gap-2 text-[10px]">
-            {['更好体验', '更多使用', '更多信号', '更准模式', '更强洞察', '更好体验'].map((s, i) => (
+            {['更好体验', '更多使用', '更多信号', '更准模式', '记忆沉淀', '更好体验'].map((s, i) => (
               <div key={i} className="flex items-center gap-2">
                 <span className={`px-2 py-0.5 rounded-full border text-[9px] font-medium ${
                   i === 5 ? 'border-accent/40 bg-accent/10 text-accent' : 'border-border bg-surface text-text-secondary'
@@ -1234,7 +1313,7 @@ function EvolutionSection() {
             ))}
           </div>
           <div className="text-center mt-1.5 text-[8px] text-text-muted">
-            &#x21BA; <strong className="text-accent">正反馈飞轮</strong> -- 用户只需正常工作，系统每一天都比前一天更懂你
+            &#x21BA; <strong className="text-accent">正反馈飞轮</strong> -- 用户正常工作，系统每天都在学习、记忆、进化
           </div>
         </div>
 
@@ -1489,6 +1568,96 @@ function EvolutionSection() {
         </div>
       </div>
 
+      {/* Step 6: Memory Distillation & Playbook */}
+      <div className="rounded-lg border border-cyan-500/20 bg-surface p-5">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="w-7 h-7 rounded-full bg-cyan-500/15 flex items-center justify-center text-[11px] font-bold text-cyan-400">6</div>
+          <div>
+            <h4 className="text-sm font-semibold text-text">记忆蒸馏与 Playbook -- AI的"经验沉淀"</h4>
+            <p className="text-[10px] text-text-muted">从对话中提炼可复用的工作模式，形成组织级知识资产</p>
+          </div>
+        </div>
+        <div className="text-xs text-text-secondary space-y-2">
+          <p><strong>设计哲学：</strong>行为信号捕捉的是"用户偏好"（个体），记忆蒸馏提炼的是"工作方法"（知识）。两者结合，AI 不仅知道你<strong className="text-text">喜欢什么格式</strong>，还知道你<strong className="text-text">如何解决问题</strong>。</p>
+
+          {/* Three-layer memory architecture */}
+          <div className="p-3 rounded bg-bg">
+            <div className="font-medium text-text mb-2">三层记忆体系</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[10px]">
+              <div className="p-2.5 rounded border border-blue-500/20 bg-blue-500/5">
+                <div className="text-blue-400 font-medium mb-1">短期记忆 · 会话上下文</div>
+                <div>当前对话的20条消息历史，保证对话连贯性。</div>
+                <div className="text-text-muted mt-1">生命周期：当前会话</div>
+              </div>
+              <div className="p-2.5 rounded border border-amber-500/20 bg-amber-500/5">
+                <div className="text-amber-400 font-medium mb-1">中期记忆 · 蒸馏摘要</div>
+                <div>MemoryDistiller 从长对话中提炼关键信息：决策、偏好、待办事项。自动压缩冗余内容。</div>
+                <div className="text-text-muted mt-1">生命周期：跨会话持久化</div>
+              </div>
+              <div className="p-2.5 rounded border border-purple-500/20 bg-purple-500/5">
+                <div className="text-purple-400 font-medium mb-1">长期记忆 · Playbook</div>
+                <div>从多次成功交互中蒸馏出的标准操作手册。包含触发条件、执行步骤、注意事项。</div>
+                <div className="text-text-muted mt-1">生命周期：永久，可管理/删除</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Memory Distillation Process */}
+          <div className="p-3 rounded bg-bg">
+            <div className="font-medium text-text mb-2">记忆蒸馏流程</div>
+            <div className="space-y-2 text-[10px]">
+              <div className="flex items-center gap-2">
+                <div className="flex-1 rounded border border-border p-2 text-center">
+                  <div className="text-text-muted">原始对话</div>
+                  <div className="text-text-secondary mt-0.5">用户与AI的50轮对话<br/>包含大量重复、闲聊、探索</div>
+                </div>
+                <ChevronRight size={14} className="text-cyan-400 shrink-0" />
+                <div className="flex-1 rounded border border-cyan-500/20 bg-cyan-500/5 p-2 text-center">
+                  <div className="text-cyan-400">MemoryDistiller</div>
+                  <div className="text-text-secondary mt-0.5">LLM 提炼关键信息<br/>去噪、归纳、结构化</div>
+                </div>
+                <ChevronRight size={14} className="text-cyan-400 shrink-0" />
+                <div className="flex-1 rounded border border-amber-500/20 bg-amber-500/5 p-2 text-center">
+                  <div className="text-amber-400">蒸馏记忆</div>
+                  <div className="text-text-secondary mt-0.5">"用户决定采用方案B"<br/>"下周三前需要完成报告"</div>
+                </div>
+              </div>
+              <div className="p-2 rounded border border-green-500/10 bg-green-500/5">
+                <div className="text-green-400 font-medium mb-0.5">Playbook 自动蒸馏</div>
+                <div>当同类任务被成功处理 3+ 次，系统自动提炼为 Playbook：<br/>
+                <strong className="text-text">"竞品分析"</strong> → 触发词 + 数据源选择 + 分析框架 + 输出格式 + 历史最佳实践</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Feedback & Decay */}
+          <div className="p-3 rounded bg-bg">
+            <div className="font-medium text-text mb-2">反馈闭环与衰减机制</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[10px]">
+              <div className="p-2 rounded border border-green-500/20">
+                <div className="text-green-400 font-medium mb-0.5">正反馈强化</div>
+                <div>Playbook 被采纳 → 置信度+0.1 → 优先推荐</div>
+                <div className="text-text-muted mt-0.5">用户越用，Playbook 排名越高</div>
+              </div>
+              <div className="p-2 rounded border border-red-500/20">
+                <div className="text-red-400 font-medium mb-0.5">负反馈衰减</div>
+                <div>Playbook 被拒绝/修改 → 置信度-0.15 → 降权或标记待修订</div>
+                <div className="text-text-muted mt-0.5">30天无使用自动衰减，避免过时经验误导AI</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Memory Management */}
+          <div className="p-3 rounded bg-cyan-500/5 border border-cyan-500/10">
+            <div className="text-cyan-400 font-medium text-[11px] mb-1">记忆管理</div>
+            <div className="text-[10px]">
+              用户可在设置中查看、编辑、删除已蒸馏的记忆和 Playbook。<strong className="text-text">AI 的记忆对用户完全透明可控</strong>，
+              不是黑箱。管理员可以将优秀 Playbook 推广为团队级模板。
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Complete Timeline Example */}
       <div className="rounded-xl border border-accent/30 bg-gradient-to-r from-accent/5 to-purple-500/5 p-5">
         <h4 className="text-sm font-semibold text-text mb-3">完整进化时间线：一个运营从入职到高效的30天</h4>
@@ -1546,58 +1715,122 @@ function EvolutionSection() {
 
 /* ── 5. Key Scenarios ── */
 function ScenariosSection() {
+  const scenarios = [
+    {
+      num: '1',
+      title: '晨会准备 — AI主动预警 + 知识库检索',
+      subtitle: '核心能力：风险引擎 + RAG混合检索 + 工具自主调用',
+      color: 'border-blue-500/30',
+      highlight: '无需用户主动查询风险，AI基于业务信号自动预警',
+      steps: [
+        { role: 'user', text: '"帮我看看今天有什么需要关注的"' },
+        { role: 'system', text: 'AI 调用 get_workstation_summary → 返回今日待办 + 进行中工作项 + 跟进事项' },
+        { role: 'system', text: 'RiskEngine 检测到: 填充率连续3天下降(72%) → 标记"指标风险-高"' },
+        { role: 'agent', text: '"今日有3项待办。注意: 填充率已连续3天下降(当前72%)，建议排查广告源配置。"' },
+        { role: 'user', text: '"查一下广告SDK接入规范里关于填充率优化的内容"' },
+        { role: 'system', text: 'RAG混合检索: BM25快筛"填充率" → 命中3篇文档 → 向量重排 → boost_weight自动+0.1' },
+        { role: 'agent', text: '"根据规范文档第3.2节，填充率低于75%时建议: 1)检查瀑布流配置 2)增加备用广告源..."' },
+      ]
+    },
+    {
+      num: '2',
+      title: '自然语言创建工作流 — 从描述到可执行',
+      subtitle: '核心能力：AI工作流生成 + 可视化编辑 + 定时触发',
+      color: 'border-green-500/30',
+      highlight: '用自然语言描述需求，AI自动生成可编辑的DAG工作流',
+      steps: [
+        { role: 'user', text: '"帮我创建一个素材审核工作流：AI评估素材质量，70分以上自动通过，以下转人工审核"' },
+        { role: 'system', text: 'AI 分析需求 → 生成工作流: 手动触发 → AI节点(质量评分) → IF条件(≥70?) → 通知/审批' },
+        { role: 'agent', text: '"已生成工作流「素材审核」，包含4个节点。已自动跳转到可视化编辑器，你可以调整节点配置。"' },
+        { role: 'user', text: '在编辑器中微调AI评分提示词 → 点击"立即执行"测试' },
+        { role: 'system', text: '工作流按节点逐步执行，实时展示每个节点的输入输出和耗时' },
+        { role: 'user', text: '"设为每天上午9点自动执行"' },
+        { role: 'system', text: '创建定时触发器: cron 0 9 * * * → 持久化到数据库，服务重启不丢失' },
+      ]
+    },
+    {
+      num: '3',
+      title: '智能文档处理 — 从原始文件到结构化输出',
+      subtitle: '核心能力：34个内置工具 + 文件解析 + AI分析',
+      color: 'border-amber-500/30',
+      highlight: 'AI自主选择工具链，完成从文件解析到报告生成的全流程',
+      steps: [
+        { role: 'user', text: '上传一份Excel竞品数据 + "帮我分析竞品趋势并生成周报"' },
+        { role: 'system', text: 'AI 调用 read_spreadsheet 解析Excel → 获取数据结构和内容' },
+        { role: 'system', text: 'AI 调用 data_analysis 工具做趋势分析 → 识别关键变化点' },
+        { role: 'agent', text: '"分析完成：3个竞品中，A品牌eCPM上涨15%，B品牌填充率下降8%。已生成趋势图表。"' },
+        { role: 'user', text: '"输出为Word格式的周报"' },
+        { role: 'system', text: 'AI 调用 create_document(format=docx) → 生成结构化周报文档' },
+        { role: 'agent', text: '"周报已生成，包含数据表格、趋势图、分析结论和行动建议。点击下载。"' },
+      ]
+    },
+    {
+      num: '4',
+      title: 'AI越用越懂你 — 偏好学习实战',
+      subtitle: '核心能力：行为信号采集 + 模式凝练 + Prompt自适应',
+      color: 'border-purple-500/30',
+      highlight: '无需配置，AI从你的操作中自动学习工作偏好',
+      steps: [
+        { role: 'system', text: 'Day 1: 用户连续3次将AI输出的表格改成Markdown列表格式' },
+        { role: 'system', text: 'SignalTracker 静默记录3条 edit 信号: format → markdown' },
+        { role: 'system', text: 'PatternEngine 凝练模式: output_format=markdown (confidence: 0.78)' },
+        { role: 'system', text: 'Day 2: 模式注入 PromptAssembler 偏好层 → AI 开始默认用 Markdown 回复' },
+        { role: 'user', text: '"帮我分析今天的广告数据"' },
+        { role: 'agent', text: 'AI 自动以 Markdown 列表格式输出，无需用户再调整' },
+        { role: 'system', text: '用户直接采纳 → positive 信号 → confidence 升至 0.85 → 模式更稳定' },
+      ]
+    },
+    {
+      num: '5',
+      title: 'Playbook蒸馏 — 经验沉淀为可复用模板',
+      subtitle: '核心能力：记忆蒸馏 + Playbook管理 + Skill策略',
+      color: 'border-cyan-500/30',
+      highlight: '成功的工作方法被自动提炼为Playbook，AI下次遇到类似任务直接复用',
+      steps: [
+        { role: 'system', text: '用户第3次成功完成"竞品分析"任务，每次步骤相似：拉数据 → 对比 → 生成报告' },
+        { role: 'system', text: 'MemoryDistiller 检测到重复模式 → 自动蒸馏为 Playbook "竞品分析流程"' },
+        { role: 'system', text: 'Playbook 内容: 触发词["竞品","对比分析"] + 步骤[数据源→分析框架→输出格式] + 历史最佳实践' },
+        { role: 'user', text: '"帮我做一下本周的竞品分析"' },
+        { role: 'system', text: 'IntentRouter 命中 Playbook → Skill策略层注入执行方案 → AI按最佳实践执行' },
+        { role: 'agent', text: 'AI 直接按照蒸馏的流程执行：拉取数据 → 多维对比 → Markdown周报，零试错' },
+        { role: 'system', text: '用户采纳 → Playbook confidence +0.1 → 如被拒绝则 -0.15，自动衰减过时经验' },
+      ]
+    },
+    {
+      num: '6',
+      title: '跨岗位协作 — 审批流 + 工作流联动',
+      subtitle: '核心能力：审批节点 + 通知推送 + 权限隔离',
+      color: 'border-red-500/30',
+      highlight: '工作流中嵌入审批节点，实现跨角色的可控协作',
+      steps: [
+        { role: 'system', text: '运营发起"大额广告投放"工作流 → AI节点自动生成投放方案和预算分析' },
+        { role: 'system', text: '工作流到达审批节点 → 状态暂停(waiting_for_approval) → 持久化到数据库' },
+        { role: 'system', text: '通知节点推送消息给项目经理: "有一份投放方案待审批，预算 ¥50,000"' },
+        { role: 'user', text: '项目经理在工位面板看到审批事项 → 查看方案详情' },
+        { role: 'system', text: '项目经理点击"批准" → 审批节点恢复 → 工作流继续执行后续节点' },
+        { role: 'agent', text: '"投放方案已获批准，工作流继续执行：自动配置广告位参数 → 生成投放报告"' },
+        { role: 'system', text: '全流程操作日志可追溯：谁发起、谁审批、何时执行、结果如何' },
+      ]
+    },
+  ]
+
   return (
     <div className="space-y-5">
-      <SectionTitle title="场景实例" subtitle="广告变现团队的一天 -- 用三个场景串联核心能力" />
+      <SectionTitle title="场景实例" subtitle="六大核心场景，串联平台全部能力" />
 
-      {[
-        {
-          num: 'A',
-          title: '晨会准备（AI对话 + 知识库 + 风险预警）',
-          color: 'border-blue-500/30',
-          steps: [
-            { role: 'user', text: '"帮我看看今天有什么需要关注的"' },
-            { role: 'system', text: 'AI 调用 get_workstation_summary 工具 → 返回今日待办、进行中工作项、跟进事项' },
-            { role: 'system', text: 'RiskEngine 检测到: 填充率连续3天下降 → 标记为"指标风险-高"' },
-            { role: 'agent', text: '"今日有3项待办。注意: 填充率已连续3天下降(当前72%)，建议排查广告源配置。"' },
-            { role: 'user', text: '"查一下广告SDK接入规范里关于填充率优化的内容"' },
-            { role: 'system', text: 'RAG检索 → 命中knowledge文档 → boost_weight自动+0.1' },
-            { role: 'agent', text: '"根据规范文档第3.2节，填充率低于75%时建议: 1)检查瀑布流配置..."' },
-          ]
-        },
-        {
-          num: 'B',
-          title: '创建定时工作流（可视化编辑 + 触发器）',
-          color: 'border-green-500/30',
-          steps: [
-            { role: 'user', text: '打开工作流页面 → 新建工作流"竞品分析周报"' },
-            { role: 'system', text: '拖拽节点: 手动触发 → HTTP请求(拉取竞品数据) → AI节点(分析趋势) → 通知' },
-            { role: 'system', text: '点击 Triggers 按钮 → 添加定时触发器' },
-            { role: 'user', text: '输入"每周一上午10点" → 系统自动解析为 cron: 0 10 * * 1' },
-            { role: 'system', text: '触发器创建成功，下次执行: 下周一 10:00，持久化到数据库' },
-            { role: 'user', text: '点击"立即执行" → 工作流实时运行 → 执行日志逐节点展示' },
-          ]
-        },
-        {
-          num: 'C',
-          title: '聊天驱动工作流（自然语言 + 智能路由）',
-          color: 'border-purple-500/30',
-          steps: [
-            { role: 'user', text: '"帮我查看有哪些工作流"' },
-            { role: 'system', text: 'AI调用 list_workflows 工具 → 从WorkflowStore读取真实数据' },
-            { role: 'agent', text: '"系统工作流(5个): 1.广告日报 [已激活]  2.竞品分析周报..."' },
-            { role: 'user', text: '"每天早上9点执行广告日报"' },
-            { role: 'system', text: 'AI调用 manage_workflow_trigger(action=create, workflow_name="广告日报", schedule_text="每天早上9点")' },
-            { role: 'agent', text: '"已设置定时任务: 工作流: 广告日报 / 执行时间: 每天 9:00 / 触发器ID: trg_a3f8"' },
-          ]
-        },
-      ].map(scenario => (
+      {scenarios.map(scenario => (
         <div key={scenario.num} className={`rounded-lg border ${scenario.color} bg-surface p-5`}>
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center gap-2 mb-1">
             <span className="w-6 h-6 rounded-full bg-accent/10 text-accent flex items-center justify-center text-xs font-bold">
               {scenario.num}
             </span>
             <h4 className="text-sm font-semibold text-text">{scenario.title}</h4>
+          </div>
+          <div className="flex items-center gap-2 mb-3 ml-8">
+            <span className="text-[10px] text-text-muted">{scenario.subtitle}</span>
+          </div>
+          <div className="ml-8 mb-3 p-2 rounded bg-accent/5 border border-accent/10">
+            <span className="text-[10px] text-accent font-medium">亮点：{scenario.highlight}</span>
           </div>
           <div className="space-y-2">
             {scenario.steps.map((step, i) => (
@@ -1647,17 +1880,16 @@ function TechSection() {
         </Card>
 
         <Card icon={Bot} title="Prompt 动态组装">
-          <p><strong>8层Prompt工程</strong>，不是一个大模板，而是按需组装：</p>
+          <p><strong>V23 精简为6层按需组装</strong>，约350-800 token，今日概况和风险改为工具按需获取：</p>
           <div className="mt-1.5 font-mono text-[10px] p-2 rounded bg-bg space-y-0.5">
-            <div>Layer 1: 身份层 (role/goal/context)</div>
-            <div>Layer 2: 工具指导层 (可用工具及用法)</div>
-            <div>Layer 3: 知识层 (RAG检索结果)</div>
-            <div>Layer 4: 偏好层 (用户学习到的模式)</div>
-            <div>Layer 5: 引导层 (新手期额外提示)</div>
-            <div>Layer 6: 工位概况 (今日待办/进度)</div>
-            <div>Layer 7: 风险层 (活跃风险注入)</div>
-            <div>Layer 8: 任务策略层 (Skill匹配结果)</div>
+            <div>Layer 1: 身份层 (role/goal/context 三要素)</div>
+            <div>Layer 2: 操作指南 (工具调用判断原则)</div>
+            <div>Layer 3: 知识层 (RAG检索结果，按需)</div>
+            <div>Layer 4: 偏好层 (用户学习到的模式，按需)</div>
+            <div>Layer 5: 引导层 (新手期额外提示，按需)</div>
+            <div>Layer 6: Skill策略层 (匹配到的执行策略，按需)</div>
           </div>
+          <p className="mt-1">工位概况/风险改为 get_workstation_summary / check_risks 工具按需获取，prompt 精简 50%。</p>
         </Card>
 
         <Card icon={BarChart3} title="混合检索 + 重排序">
@@ -1685,7 +1917,7 @@ function TechSection() {
           <p><strong>一个目录 = 一个行业解决方案</strong></p>
           <div className="mt-1.5 font-mono text-[10px] p-2 rounded bg-bg">
             profiles/ad-monetization/<br/>
-            &nbsp;&nbsp;positions/*.yaml&nbsp;&nbsp;&nbsp;# 14个岗位定义<br/>
+            &nbsp;&nbsp;positions/*.yaml&nbsp;&nbsp;&nbsp;# 15个岗位定义<br/>
             &nbsp;&nbsp;knowledge/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 行业知识库<br/>
             &nbsp;&nbsp;workflows/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 预置工作流<br/>
           </div>

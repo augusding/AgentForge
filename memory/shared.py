@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS shared_memories (
     scope_id TEXT NOT NULL,
     content TEXT NOT NULL,
     author TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    org_id TEXT DEFAULT '',
+    user_id TEXT DEFAULT ''
 )
 """
 

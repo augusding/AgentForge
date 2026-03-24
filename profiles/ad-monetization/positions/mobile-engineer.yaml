@@ -73,21 +73,38 @@ dashboard:
       unit: "‰"
       target: "<0.5"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "sdk_crash_rate"
+        refresh: "1h"
     - key: "ad_load_time"
       name: "广告加载耗时"
       unit: "ms"
       target: "<500"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "ad_load_time"
+        refresh: "1h"
     - key: "sdk_size"
       name: "SDK包大小"
       unit: "MB"
       target: "<3"
       direction: "lower_is_better"
+      source:
+        type: "manual"
     - key: "render_success_rate"
       name: "渲染成功率"
       unit: "%"
       target: ">99"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "render_success_rate"
+        refresh: "1h"
 
 knowledge_scope:
   - "SDK接口文档"
@@ -95,3 +112,10 @@ knowledge_scope:
   - "性能基准数据"
   - "隐私合规规范"
   - "Android Framework文档"
+
+onboarding:
+  tip: "优化广告SDK性能与渲染成功率"
+  prompts:
+    - "SDK崩溃率上升，帮我分析Top 5 Crash堆栈的根因"
+    - "开屏广告加载耗时超过500ms，有哪些预加载优化方案？"
+    - "新版本需要接入OAID，帮我检查隐私合规的数据采集范围"

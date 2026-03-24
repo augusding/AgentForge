@@ -34,18 +34,53 @@ _WORKSTATION_TOOL_NAMES = frozenset([
 ])
 
 
-def _smart_truncate_history(history: list[dict], max_items: int = 20) -> list[dict]:
+def _extract_key_phrases(messages: list[dict]) -> list[str]:
     """
-    V7.3: 智能截断对话历史。
+    V24: 从即将被丢弃的消息中提取关键偏好/指令。
+    使用关键词规则匹配（不调用 LLM），零成本。
+    """
+    PREFERENCE_KEYWORDS = [
+        "以后", "每次", "总是", "不要", "记住", "偏好", "习惯",
+        "默认", "永远", "所有", "统一", "风格", "格式",
+        "别再", "不用", "改成", "换成", "用这个",
+    ]
+    key_phrases = []
+    for msg in messages:
+        if msg.get("role") != "user":
+            continue
+        content = msg.get("content", "")
+        if len(content) < 8 or len(content) > 500:
+            continue
+        if any(kw in content for kw in PREFERENCE_KEYWORDS):
+            key_phrases.append(content[:200])
+    return key_phrases
 
-    对工位管理工具调用的消息对（user+assistant）进行压缩：
-    保留最后一条完整对话，其余工具操作压缩为一行摘要。
-    普通对话消息保持原样。
 
-    这样 20 条配额能覆盖更多真实对话上下文。
+def _smart_truncate_history(
+    history: list[dict],
+    max_items: int = 20,
+    memory_store=None,
+    agent_id: str = "",
+    org_id: str = "",
+) -> list[dict]:
+    """
+    V7.3+V24: 智能截断对话历史。
+
+    V7.3: 对工位工具调用消息进行压缩。
+    V24:  截断前从即将丢弃的消息中抢救关键偏好信息。
     """
     if len(history) <= max_items:
         return history
+
+    # V24: 抢救即将被丢弃的消息中的关键信息
+    to_discard = history[:-max_items]
+    if to_discard and memory_store:
+        key_phrases = _extract_key_phrases(to_discard)
+        if key_phrases:
+            import asyncio
+            asyncio.create_task(_flush_key_phrases(
+                memory_store, key_phrases, agent_id, org_id,
+            ))
 
     # 标记每条消息是否为工具操作（assistant 消息中包含工位工具调用痕迹）
     result: list[dict] = []
@@ -88,6 +123,29 @@ def _smart_truncate_history(history: list[dict], max_items: int = 20) -> list[di
         })
 
     return result[-max_items:]
+
+
+async def _flush_key_phrases(
+    memory_store, key_phrases: list[str], agent_id: str, org_id: str,
+) -> None:
+    """V24: 将即将丢弃的关键偏好信息异步写入长期记忆。"""
+    import logging
+    _logger = logging.getLogger(__name__)
+    for phrase in key_phrases[:3]:  # 最多保存 3 条
+        try:
+            await memory_store.store(
+                agent_id=agent_id or "_workstation",
+                content=f"用户指令: {phrase}",
+                type="long_term",
+                importance=0.7,
+                category="user_directive",
+                source="pre_flush",
+                importance_label="high",
+                org_id=org_id,
+            )
+            _logger.info("截断前抢救: '%s'", phrase[:50])
+        except Exception:
+            pass
 
 
 class ForgeEngine:
@@ -139,6 +197,10 @@ class ForgeEngine:
         self._learned_store = None
         self._onboarding_mgr = None
 
+        # ── V23: 会话级 pattern 命中追踪（用于隐性否定衰减）──
+        # {session_id: {"query": str, "position_id": str, "user_id": str, "org_id": str}}
+        self._session_last_pattern_hit: dict[str, dict] = {}
+
         self._initialized = False
 
     # ── 初始化 ────────────────────────────────────────────
@@ -166,8 +228,9 @@ class ForgeEngine:
         self._output_guard = OutputGuard(self.forge_config)
 
         # V23: Hook 拦截器系统 — 确定性拦截，不依赖 LLM 判断
-        from core.hooks import create_default_hook_manager
+        from core.hooks import create_default_hook_manager, create_post_mission_runner
         self._hook_manager = create_default_hook_manager(output_guard=self._output_guard)
+        self._post_mission_runner = create_post_mission_runner()
 
         # LLM
         self._llm_client = ResilientLLMClient(
@@ -737,7 +800,12 @@ class ForgeEngine:
                 )
                 if history:
                     # V7.3: 智能截断 — 压缩工具调用消息，保留对话上下文
-                    mission.context["conversation_history"] = _smart_truncate_history(history, max_items=20)
+                    mission.context["conversation_history"] = _smart_truncate_history(
+                        history, max_items=20,
+                        memory_store=self._memory_store,
+                        agent_id=pos_template.position_id if pos_template else "",
+                        org_id=org_id,
+                    )
             except Exception as e:
                 logger.warning("加载对话历史失败: %s", e)
 
@@ -778,6 +846,20 @@ class ForgeEngine:
         from core.capability_gate import gate_capabilities
         caps = gate_capabilities(msg, pos_template, org_id=org_id)
         self._register_capability_tools(caps, org_id, user_id=msg.user_id or "")
+
+        # ── V23: 隐性否定检测 — 同一会话连续提问意味着上次 pattern 匹配不理想 ──
+        _sid = msg.session_id or ""
+        if _sid and _sid in self._session_last_pattern_hit and self._learned_store:
+            prev = self._session_last_pattern_hit.pop(_sid)
+            try:
+                await self._learned_store.decay_by_session(
+                    user_id=prev.get("user_id", ""),
+                    position_id=prev.get("position_id", ""),
+                    org_id=prev.get("org_id", ""),
+                    previous_query=prev.get("query", ""),
+                )
+            except Exception:
+                pass
 
         # ── V7.2: 意图路由 — 在 LLM 之前识别意图并匹配工作流 ──
         intent_result = None
@@ -859,6 +941,15 @@ class ForgeEngine:
                                 )
                             except Exception:
                                 pass
+
+                        # V23: 记录本次 pattern 命中，供下次隐性否定检测
+                        if _sid and msg.content:
+                            self._session_last_pattern_hit[_sid] = {
+                                "query": msg.content[:100],
+                                "position_id": pos_template.position_id,
+                                "user_id": msg.user_id or "",
+                                "org_id": org_id,
+                            }
 
             except Exception as e:
                 logger.warning("V7.2 意图路由跳过: %s", e)
@@ -1003,11 +1094,33 @@ class ForgeEngine:
                 org_id=mission.context.get("org_id", ""),
             )
 
+            _tools_called: set[str] = set()
             try:
                 async for event in runtime.execute_stream(mission):
-                    if event.get("event") == "done":
+                    evt_type = event.get("event")
+                    if evt_type == "tool_start":
+                        _tools_called.add(event.get("tool", ""))
+                    elif evt_type == "done":
                         final_content = event.get("content", "")
                         total_tokens = event.get("tokens_used", 0)
+                        # 注入 Skill 元数据
+                        if matched_skills:
+                            import json as _json
+                            top = matched_skills[0]
+                            _treq = top.get("tools_required", "[]")
+                            if isinstance(_treq, str):
+                                try:
+                                    _treq = _json.loads(_treq)
+                                except Exception:
+                                    _treq = []
+                            event["skill"] = {
+                                "id": top.get("id", ""),
+                                "name": top.get("display_name") or top.get("name", ""),
+                                "score": round(top.get("score", 0), 2),
+                                "tools_required": _treq,
+                                "tools_called": sorted(_tools_called),
+                                "tools_missing": sorted(set(_treq) - _tools_called),
+                            }
                     yield event
             except Exception as e:
                 logger.exception("流式任务执行失败: mission=%s", mission.id)
@@ -1037,14 +1150,35 @@ class ForgeEngine:
                 content_summary=final_content[:200] if final_content else "",
             )
 
-            # V22: Skill 使用统计 + 审计
+            # V24: Post-mission 异步回调（业务信号提取等）
+            if final_content and hasattr(self, '_post_mission_runner'):
+                from core.hooks import PostMissionContext
+                pm_ctx = PostMissionContext(
+                    user_id=msg.user_id or "",
+                    position_id=pos_template.position_id if pos_template else "",
+                    conversation=[{"role": "user", "content": msg.content or ""}],
+                    output_content=final_content,
+                )
+                self._post_mission_runner.fire(pm_ctx)
+
+            # V22: Skill 使用统计 + 审计（含合规度）
             if matched_skills and final_content:
+                import json as _json
                 for _sk in matched_skills:
                     try:
+                        _treq = _sk.get("tools_required", "[]")
+                        if isinstance(_treq, str):
+                            try:
+                                _treq = _json.loads(_treq)
+                            except Exception:
+                                _treq = []
+                        _hit = set(_treq) & _tools_called
+                        _miss = set(_treq) - _tools_called
+                        _compliance = len(_hit) / max(len(_treq), 1)
+                        _note = f"score={_sk.get('score', 0):.1f} compliance={_compliance:.0%} hit={sorted(_hit)} miss={sorted(_miss)}"
                         await self._memory_store.increment_skill_usage(_sk["id"])
                         await self._memory_store.add_skill_audit(
-                            _sk["id"], "executed", msg.user_id or "",
-                            f"score={_sk.get('score', 0):.1f}",
+                            _sk["id"], "executed", msg.user_id or "", _note,
                         )
                     except Exception:
                         pass

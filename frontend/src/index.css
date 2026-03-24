@@ -120,8 +120,8 @@ body {
     --color-text-muted: #718096;
     --color-user-bubble: #1A3353;
     --color-user-bubble-text: #E2E8F0;
-    --color-agent-bubble: #1C2533;
-    --color-agent-bubble-border: #334155;
+    --color-agent-bubble: #151B23;
+    --color-agent-bubble-border: #222D3A;
   }
 }
 
@@ -136,7 +136,24 @@ body {
   --color-user-bubble: #1A3353;
   --color-user-bubble-text: #E2E8F0;
   --color-agent-bubble: #1C2533;
-  --color-agent-bubble-border: #334155;
+  --color-agent-bubble-border: #2A3444;
+}
+
+/* ============================================
+   Chat Page — edge-to-edge layout within main
+   TopBar=56px, StatusBar=36px, main padding=12px*2
+   ============================================ */
+
+.chat-page-root {
+  margin: -0.75rem;                          /* cancel main p-3 */
+  height: calc(100vh - 56px - 36px);         /* viewport - topbar - statusbar */
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .chat-page-root {
+    margin: -1.5rem;                         /* cancel main md:p-6 */
+  }
 }
 
 /* ============================================

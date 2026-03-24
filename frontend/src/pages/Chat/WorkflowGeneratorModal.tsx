@@ -24,10 +24,7 @@ interface Props {
 
 export default function WorkflowGeneratorModal({ open, onClose }: Props) {
   const navigate = useNavigate()
-  const [tab, setTab] = useState<'create' | 'execute'>('create')
   const [mode, setMode] = useState<'text' | 'flowchart'>('text')
-  const [wfList, setWfList] = useState<{ id: string; name: string; description?: string }[]>([])
-  const [wfLoading, setWfLoading] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [flowchart, setFlowchart] = useState('')
   const [loading, setLoading] = useState(false)
@@ -138,8 +135,8 @@ export default function WorkflowGeneratorModal({ open, onClose }: Props) {
               <Zap size={16} className="text-accent" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-text">工作流中心</h3>
-              <p className="text-[10px] text-text-muted">创建新工作流或执行已有工作流</p>
+              <h3 className="text-sm font-semibold text-text">AI 创建工作流</h3>
+              <p className="text-[10px] text-text-muted">用自然语言或业务流程图生成工作流</p>
             </div>
           </div>
           <button onClick={onClose} className="p-1.5 text-text-muted hover:text-text rounded transition-colors">
@@ -147,71 +144,7 @@ export default function WorkflowGeneratorModal({ open, onClose }: Props) {
           </button>
         </div>
 
-        {/* Tab: 创建 / 执行 */}
-        <div className="flex items-center gap-1 px-5 pt-3 shrink-0 border-b border-border pb-2">
-          <button
-            onClick={() => setTab('create')}
-            className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
-              tab === 'create'
-                ? 'bg-accent/10 text-accent font-medium'
-                : 'text-text-muted hover:text-text'
-            }`}
-          >
-            AI 创建工作流
-          </button>
-          <button
-            onClick={() => {
-              setTab('execute')
-              if (wfList.length === 0 && !wfLoading) {
-                setWfLoading(true)
-                fetch('/api/v1/workflow-engine/workflows', {
-                  headers: { Authorization: `Bearer ${localStorage.getItem('agentforge_token') || ''}` },
-                })
-                  .then(r => r.json())
-                  .then(data => setWfList((data.workflows || data || []).map((w: any) => ({ id: w.id, name: w.name, description: w.description }))))
-                  .catch(() => {})
-                  .finally(() => setWfLoading(false))
-              }
-            }}
-            className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
-              tab === 'execute'
-                ? 'bg-accent/10 text-accent font-medium'
-                : 'text-text-muted hover:text-text'
-            }`}
-          >
-            执行已有工作流
-          </button>
-        </div>
-
-        {/* Execute tab content */}
-        {tab === 'execute' ? (
-          <div className="flex-1 overflow-y-auto p-5">
-            {wfLoading ? (
-              <div className="flex items-center justify-center py-10 text-text-muted text-xs">加载中...</div>
-            ) : wfList.length === 0 ? (
-              <div className="text-center py-10">
-                <p className="text-text-muted text-sm">暂无可用工作流</p>
-                <p className="text-text-muted/60 text-xs mt-1">在「AI 创建工作流」中生成你的第一个工作流</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {wfList.map(wf => (
-                  <button
-                    key={wf.id}
-                    onClick={() => { navigate(`/workflows/run?workflow=${wf.id}`); onClose() }}
-                    className="w-full text-left px-4 py-3 rounded-lg border border-border hover:border-accent/40 hover:bg-accent/5 transition-colors group"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-text group-hover:text-accent">{wf.name}</span>
-                      <span className="text-[10px] text-text-muted">点击执行</span>
-                    </div>
-                    {wf.description && <p className="text-xs text-text-muted mt-1 line-clamp-2">{wf.description}</p>}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (<>
+        <>
 
         {/* Mode toggle (create tab) */}
         <div className="flex items-center gap-2 px-5 pt-3 shrink-0">
@@ -412,7 +345,7 @@ export default function WorkflowGeneratorModal({ open, onClose }: Props) {
             </div>
           )}
         </div>
-        </>)}
+        </>
       </div>
     </div>
   )

@@ -43,6 +43,11 @@ export interface PendingItem {
   mission_id?: string
 }
 
+export interface PositionOnboarding {
+  tip: string
+  prompts: string[]
+}
+
 export interface WorkstationHome {
   assigned: boolean
   position: PositionInfo
@@ -54,6 +59,7 @@ export interface WorkstationHome {
   quick_workflows: QuickWorkflow[]
   tools: string[]
   knowledge_scope: string[]
+  onboarding?: PositionOnboarding
   user_name?: string
   pending_approvals?: number
   recent_chats?: RecentChat[]
@@ -91,4 +97,46 @@ export interface InsightItem {
   detail: string
   action?: string
   action_data?: Record<string, any>
+}
+
+// V24: 统一洞察模型
+export interface UnifiedInsightItem {
+  id: string
+  layer: 'execution' | 'results' | 'business' | 'indicators'
+  insight_type: 'risk' | 'opportunity' | 'alert'
+  severity: 'critical' | 'high' | 'medium' | 'low'
+  title: string
+  detail: string
+  suggested_action?: string
+  data_evidence?: Record<string, any>
+  source_type?: string
+  source_id?: string
+  created_at?: string
+}
+
+export interface UnifiedInsightsResponse {
+  items: UnifiedInsightItem[]
+  counts: { risk: number; opportunity: number; alert: number }
+  total: number
+}
+
+// ── 时间维度类型 ──────────────────────────────────────
+export type TimeRange = 'today' | 'week' | 'month'
+
+export interface AggregatedGroup {
+  date?: string
+  week?: string
+  label?: string
+  date_from?: string
+  date_to?: string
+  total: number
+  by_type: Record<string, number>
+}
+
+export interface AggregatedFeedData {
+  time_range: string
+  start_date: string
+  totals: Record<string, number>
+  groups: AggregatedGroup[]
+  events: LiveFeedEvent[]
 }

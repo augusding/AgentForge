@@ -87,7 +87,7 @@ class RiskInferenceEngine:
         """
         from core.daily_context import get_full_context
 
-        ctx = await get_full_context(position_id)
+        ctx = await get_full_context(position_id, user_id=user_id)
         risks: list[RiskItem] = []
 
         # 执行层风险
@@ -789,3 +789,190 @@ class RiskInferenceEngine:
         except Exception as e:
             logger.debug("AI 风险综合分析跳过: %s", e)
             return []
+
+    # ═══════════════════════════════════════════════════════════════
+    # 机会发现（V24 新增）
+    # ═══════════════════════════════════════════════════════════════
+
+    async def evaluate_opportunities(
+        self,
+        position_id: str,
+        user_id: str = "",
+        dashboard_metrics: list[dict] | None = None,
+    ) -> list[RiskItem]:
+        """
+        发现业务机会 — 与风险检测互补。
+
+        机会类型：
+        1. 指标超额达标 — value 比 target 好 >10%
+        2. 趋势持续向好 — 连续 3+ 天改善
+        """
+        opportunities: list[RiskItem] = []
+
+        if dashboard_metrics:
+            metric_opps = await self._check_metric_opportunities(
+                position_id, dashboard_metrics,
+            )
+            opportunities.extend(metric_opps)
+
+            trend_opps = await self._check_trend_opportunities_positive(position_id)
+            opportunities.extend(trend_opps)
+
+        # 去重 + 排序
+        seen = set()
+        unique = []
+        for o in opportunities:
+            if o.id not in seen:
+                seen.add(o.id)
+                unique.append(o)
+
+        unique.sort(key=lambda r: _SEVERITY_ORDER.get(r.severity, 9))
+        return unique
+
+    # ── 指标超额达标 ──────────────────────────────────────────────
+
+    async def _check_metric_opportunities(
+        self,
+        position_id: str,
+        dashboard_metrics: list[dict],
+    ) -> list[RiskItem]:
+        """指标超额达标：value 超过 target 方向 >10%"""
+        opportunities = []
+
+        try:
+            from core.daily_context import get_latest_signals
+            latest = await get_latest_signals(position_id)
+        except Exception:
+            return opportunities
+
+        for metric_def in dashboard_metrics:
+            key = metric_def.get("key", "")
+            target_raw = metric_def.get("target", "")
+            direction = metric_def.get("direction", "")
+            name = metric_def.get("name", key)
+
+            if not target_raw or not key:
+                continue
+
+            try:
+                target_str = str(target_raw).lstrip("<>=")
+                target = float(target_str)
+            except (ValueError, TypeError):
+                continue
+
+            signal = latest.get(key)
+            if not signal:
+                continue
+
+            value = signal.get("value")
+            if value is None or target == 0:
+                continue
+
+            # 检查是否超额达标
+            if direction == "higher_is_better":
+                exceed_pct = (value - target) / target * 100
+                is_exceeding = value > target and exceed_pct >= 10
+            elif direction == "lower_is_better":
+                exceed_pct = (target - value) / target * 100
+                is_exceeding = value < target and exceed_pct >= 10
+            else:
+                continue
+
+            if not is_exceeding:
+                continue
+
+            severity = "low" if exceed_pct < 20 else "medium"
+            opportunities.append(RiskItem(
+                id=f"opportunity:{key}:exceeding",
+                risk_type="opportunity",
+                severity=severity,
+                title=f"{name} 超额达标 +{exceed_pct:.0f}%",
+                detail=f"{name}: 当前 {value}{metric_def.get('unit', '')}，"
+                       f"目标 {target}{metric_def.get('unit', '')}，超额 {exceed_pct:.1f}%",
+                source_type="signal",
+                source_id=key,
+                suggested_action=f"分析 {name} 向好原因，评估是否可提高目标或复制到其他领域",
+                action_data={"value": value, "target": target, "exceed_pct": round(exceed_pct, 1)},
+            ))
+
+        return opportunities
+
+    # ── 趋势持续向好 ──────────────────────────────────────────────
+
+    async def _check_trend_opportunities_positive(
+        self, position_id: str,
+    ) -> list[RiskItem]:
+        """趋势向好：连续 3+ 天改善的指标"""
+        opportunities = []
+
+        try:
+            from core.daily_context import get_latest_signals, get_signal_history
+            latest = await get_latest_signals(position_id)
+        except Exception:
+            return opportunities
+
+        for metric_key in latest:
+            try:
+                history = await get_signal_history(position_id, metric_key, days=7)
+            except Exception:
+                continue
+
+            if len(history) < 3:
+                continue
+
+            values = [h.get("value") for h in history if h.get("value") is not None]
+            if len(values) < 3:
+                continue
+
+            # 检测连续上升
+            consecutive_up = 0
+            for i in range(1, len(values)):
+                if values[i] > values[i - 1]:
+                    consecutive_up += 1
+                else:
+                    consecutive_up = 0
+
+            # 检测连续下降
+            consecutive_down = 0
+            for i in range(1, len(values)):
+                if values[i] < values[i - 1]:
+                    consecutive_down += 1
+                else:
+                    consecutive_down = 0
+
+            # 判断是否为正向趋势（需要知道 direction）
+            signal_info = latest.get(metric_key, {})
+            direction = signal_info.get("direction", "")
+
+            is_positive = False
+            streak = 0
+            trend_word = ""
+
+            if direction == "higher_is_better" and consecutive_up >= 3:
+                is_positive = True
+                streak = consecutive_up
+                trend_word = "上升"
+            elif direction == "lower_is_better" and consecutive_down >= 3:
+                is_positive = True
+                streak = consecutive_down
+                trend_word = "下降"
+
+            if not is_positive:
+                continue
+
+            first_val = values[-(streak + 1)] if len(values) > streak else values[0]
+            last_val = values[-1]
+            severity = "medium" if streak >= 5 else "low"
+
+            opportunities.append(RiskItem(
+                id=f"trend_opportunity:{metric_key}:{trend_word}",
+                risk_type="trend_opportunity",
+                severity=severity,
+                title=f"{metric_key} 连续{streak}天向好",
+                detail=f"{metric_key}: {first_val} -> {last_val}，连续 {streak} 天{trend_word}",
+                source_type="signal",
+                source_id=metric_key,
+                suggested_action=f"关注 {metric_key} 向好原因，总结经验并考虑放大",
+            ))
+
+        return opportunities

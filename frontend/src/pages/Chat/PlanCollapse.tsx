@@ -14,7 +14,7 @@ export default function PlanCollapse({ plan }: Props) {
     <div className="mb-2">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-hover/50 hover:bg-surface-hover transition-colors w-full text-left"
+        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors w-full text-left"
       >
         <ClipboardList size={14} className="text-primary shrink-0" />
         <span className="text-sm font-medium text-text">执行计划</span>

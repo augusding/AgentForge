@@ -75,6 +75,9 @@ export const useAuthStore = create<AuthState>((set) => ({
       // 忽略
     }
     localStorage.removeItem('agentforge_token')
+    // 清除聊天数据，防止切换账号时消息串号
+    localStorage.removeItem('agentforge_chat_messages')
+    localStorage.removeItem('agentforge_chat_session_id')
     set({ user: null, isAuthenticated: false })
   },
 

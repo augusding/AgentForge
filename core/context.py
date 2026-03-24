@@ -558,10 +558,21 @@ class ContextBuilder:
         if profile and profile.principles:
             parts.append("[行业原则]\n" + "\n".join(f"- {p}" for p in profile.principles))
 
-        # 记忆检索
+        # V24: 分离蒸馏记忆（用户画像）和普通记忆
         if memories:
-            mem_text = "\n".join(f"- {m}" for m in memories)
-            parts.append(f"[相关记忆]\n{mem_text}")
+            distilled = [m for m in memories if isinstance(m, dict) and m.get("category") == "distilled"]
+            regular = [m for m in memories if not (isinstance(m, dict) and m.get("category") == "distilled")]
+            # 兼容旧格式（字符串列表）
+            if memories and isinstance(memories[0], str):
+                distilled = []
+                regular = memories
+
+            if distilled:
+                profile_text = "\n".join(f"- {m['content'] if isinstance(m, dict) else m}" for m in distilled)
+                parts.append(f"[用户画像]\n{profile_text}")
+            if regular:
+                mem_text = "\n".join(f"- {m['content'] if isinstance(m, dict) else m}" for m in regular)
+                parts.append(f"[相关记忆]\n{mem_text}")
 
         # 协作 Agent 接口
         if agent_interfaces:
@@ -701,10 +712,20 @@ class ContextBuilder:
             chain_text = "\n".join(f"{i+1}. {d}" for i, d in enumerate(decision_chain))
             parts.append(f"[决策链]\n{chain_text}")
 
-        # 记忆
+        # V24: 分离蒸馏记忆和普通记忆
         if memories:
-            mem_text = "\n".join(f"- {m}" for m in memories)
-            parts.append(f"[相关记忆]\n{mem_text}")
+            distilled = [m for m in memories if isinstance(m, dict) and m.get("category") == "distilled"]
+            regular = [m for m in memories if not (isinstance(m, dict) and m.get("category") == "distilled")]
+            if memories and isinstance(memories[0], str):
+                distilled = []
+                regular = memories
+
+            if distilled:
+                profile_text = "\n".join(f"- {m['content'] if isinstance(m, dict) else m}" for m in distilled)
+                parts.append(f"[用户画像]\n{profile_text}")
+            if regular:
+                mem_text = "\n".join(f"- {m['content'] if isinstance(m, dict) else m}" for m in regular)
+                parts.append(f"[相关记忆]\n{mem_text}")
 
         # 协作 Agent 接口
         if agent_interfaces:
@@ -811,7 +832,7 @@ class ContextBuilder:
         逐步裁剪 RAG → Blackboard → 协作接口 → 记忆 → 原则。
         """
         # 按优先级排列：低优先级在前，先被裁剪
-        priority_tags = ["[参考知识]", "[技能知识]", "[当前协作状态]", "[可协作Agent]", "[相关记忆]", "[行业原则]"]
+        priority_tags = ["[参考知识]", "[技能知识]", "[当前协作状态]", "[可协作Agent]", "[相关记忆]", "[行业原则]", "[用户画像]"]
 
         result_parts = list(parts)
         for tag in priority_tags:
@@ -834,7 +855,7 @@ class ContextBuilder:
         """
         priority_tags = [
             "[参考知识]", "[技能知识]", "[当前协作状态]", "[可协作Agent]",
-            "[相关记忆]", "[行业术语]", "[行业原则]",
+            "[相关记忆]", "[行业术语]", "[行业原则]", "[用户画像]",
         ]
 
         result_parts = list(parts)

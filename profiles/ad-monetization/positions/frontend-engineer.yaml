@@ -68,22 +68,43 @@ dashboard:
       unit: "s"
       target: "<2"
       direction: "lower_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "page_load_time"
+        refresh: "1h"
     - key: "component_coverage"
       name: "组件覆盖率"
       unit: "%"
       direction: "higher_is_better"
+      source:
+        type: "manual"
     - key: "open_bugs"
       name: "待修复Bug"
       unit: ""
       direction: "lower_is_better"
+      source:
+        type: "computed"
     - key: "test_coverage"
       name: "测试覆盖率"
       unit: "%"
       target: ">80"
       direction: "higher_is_better"
+      source:
+        type: "api"
+        endpoint: "bi-system"
+        query: "test_coverage"
+        refresh: "1h"
 
 knowledge_scope:
   - "前端架构文档"
   - "组件库文档"
   - "设计规范"
   - "API接口文档"
+
+onboarding:
+  tip: "高效构建广告平台前端与数据可视化"
+  prompts:
+    - "投放后台的首屏加载超过3秒，帮我分析性能优化方向"
+    - "帮我生成一个广告效果趋势图的ECharts配置"
+    - "投放配置表单字段很多，如何设计Schema让广告主操作更高效？"

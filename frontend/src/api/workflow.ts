@@ -149,7 +149,7 @@ export async function executeWorkflow(id: string, triggerData?: any[], variables
   return await client.post(`${BASE}/workflows/${id}/execute`, {
     triggerData: triggerData || [{}],
     variables: variables || {},
-  }) as WFExecution
+  }, { timeout: 300000 }) as WFExecution  // 5分钟超时，工作流执行含AI/HTTP节点耗时长
 }
 
 export async function listExecutions(workflowId?: string, limit = 20): Promise<any[]> {

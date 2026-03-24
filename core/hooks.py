@@ -241,9 +241,9 @@ class ToolLoopGuardHook(Hook):
 
     def __init__(
         self,
-        max_tool_calls: int = 6,
-        max_total_ms: int = 60_000,
-        max_single_tool_ms: int = 30_000,
+        max_tool_calls: int = 8,
+        max_total_ms: int = 180_000,
+        max_single_tool_ms: int = 60_000,
     ):
         self.max_tool_calls = max_tool_calls
         self.max_total_ms = max_total_ms
@@ -403,6 +403,122 @@ class CostGuardHook(Hook):
 
 
 # ═══════════════════════════════════════════════════════════════════
+# 异步 Post-Mission 回调（不阻塞主响应流）
+# ═══════════════════════════════════════════════════════════════════
+
+@dataclass
+class PostMissionContext:
+    """Post-mission 回调上下文"""
+    user_id: str = ""
+    position_id: str = ""
+    conversation: list[dict] = field(default_factory=list)  # 本轮对话消息
+    output_content: str = ""       # AI 最终输出
+    tools_used: list[str] = field(default_factory=list)
+
+
+class PostMissionCallback(ABC):
+    """异步 post-mission 回调基类"""
+    name: str = "base_callback"
+    enabled: bool = True
+
+    @abstractmethod
+    async def execute(self, ctx: PostMissionContext) -> None:
+        ...
+
+
+class BusinessSignalExtractCallback(PostMissionCallback):
+    """
+    post_mission: 从对话内容中自动提取业务指标信号。
+
+    轻量实现：正则匹配已知 metric_key + 数值，不调 LLM。
+    """
+
+    name = "business_signal_extract"
+
+    def __init__(self):
+        import re
+        # 匹配中文指标名+数值的模式，如: "eCPM 35.2" "填充率 87%" "收入 12.5万"
+        self._number_pattern = re.compile(
+            r'(?:(?:是|为|到|达|降到|升到|跌到|涨到|变成)\s*)'
+            r'(\d+(?:\.\d+)?)\s*(?:%|万|元|分|个|条|次)?',
+        )
+        self._metric_names: dict[str, str] = {}  # display_name → metric_key
+
+    def set_metric_names(self, metrics: dict[str, str]) -> None:
+        """设置指标名到 key 的映射。如 {"填充率": "fill_rate", "eCPM": "overall_ecpm"}"""
+        self._metric_names = metrics
+
+    async def execute(self, ctx: PostMissionContext) -> None:
+        if not self._metric_names or not ctx.conversation:
+            return
+
+        from core.daily_context import add_business_signal
+
+        # 扫描用户消息（不扫描 AI 回复，避免误提取）
+        user_texts = [
+            m.get("content", "")
+            for m in ctx.conversation
+            if m.get("role") == "user"
+        ]
+        full_text = " ".join(user_texts)
+
+        for name, key in self._metric_names.items():
+            if name not in full_text:
+                continue
+
+            # 找到指标名后，在其附近提取数值
+            idx = full_text.index(name)
+            nearby = full_text[idx:idx + len(name) + 30]
+            match = self._number_pattern.search(nearby)
+            if not match:
+                continue
+
+            try:
+                value = float(match.group(1))
+                await add_business_signal(
+                    position_id=ctx.position_id,
+                    metric_key=key,
+                    value=value,
+                    source="chat_extract",
+                    context=nearby[:50],
+                    user_id=ctx.user_id,
+                )
+                logger.debug("自动提取信号: %s = %s", key, value)
+            except (ValueError, TypeError):
+                continue
+
+
+class PostMissionRunner:
+    """管理和执行 post-mission 异步回调（fire-and-forget，不阻塞响应）"""
+
+    def __init__(self):
+        self._callbacks: list[PostMissionCallback] = []
+
+    def register(self, callback: PostMissionCallback) -> None:
+        self._callbacks.append(callback)
+        logger.debug("Post-mission 回调注册: %s", callback.name)
+
+    def fire(self, ctx: PostMissionContext) -> None:
+        """触发所有回调（异步，不阻塞）"""
+        import asyncio
+
+        for cb in self._callbacks:
+            if not cb.enabled:
+                continue
+            try:
+                asyncio.ensure_future(self._safe_execute(cb, ctx))
+            except RuntimeError:
+                pass  # 无事件循环时跳过
+
+    @staticmethod
+    async def _safe_execute(cb: PostMissionCallback, ctx: PostMissionContext) -> None:
+        try:
+            await cb.execute(ctx)
+        except Exception as e:
+            logger.debug("Post-mission 回调失败: %s — %s", cb.name, e)
+
+
+# ═══════════════════════════════════════════════════════════════════
 # 工厂函数 — 创建默认 HookManager
 # ═══════════════════════════════════════════════════════════════════
 
@@ -424,3 +540,10 @@ def create_default_hook_manager(output_guard: Any = None) -> HookManager:
 
     logger.info("HookManager 初始化: %d 个 Hook 已注册", sum(len(v) for v in mgr._hooks.values()))
     return mgr
+
+
+def create_post_mission_runner() -> PostMissionRunner:
+    """创建带有默认回调的 PostMissionRunner。"""
+    runner = PostMissionRunner()
+    runner.register(BusinessSignalExtractCallback())
+    return runner

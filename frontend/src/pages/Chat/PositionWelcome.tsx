@@ -12,6 +12,7 @@ interface Props {
   positionName: string
   personality: string
   knowledgeScope: string[]
+  onboarding?: { tip: string; prompts: string[] }
   onSend: (content: string) => void
 }
 
@@ -81,66 +82,7 @@ const CAPABILITIES: Capability[] = [
   },
 ]
 
-// ── Position-aware suggested prompts ──
-
-const PROMPT_SUGGESTIONS: Record<string, { prompts: string[]; tip: string }> = {
-  '项目': {
-    prompts: [
-      '帮我设计一套项目周会的标准流程和汇报模板，要求简洁高效',
-      '用 RACI 矩阵帮我搭建一个跨部门协作项目的职责分工框架',
-      '帮我制作一份项目启动 Checklist，确保关键环节不遗漏',
-    ],
-    tip: '计划、进度、风险、协作 — 我是你的项目管理搭档',
-  },
-  '产品': {
-    prompts: [
-      '帮我写一份标准 PRD 模板，包含背景、目标、功能描述和验收标准',
-      '用 KANO 模型帮我搭建一个需求优先级评估框架',
-      '帮我设计一套用户反馈收集和分类的标准流程',
-    ],
-    tip: '需求、设计、决策 — 你的产品思考伙伴',
-  },
-  '算法': {
-    prompts: [
-      '帮我设计一个标准的 A/B 实验方案模板，包含假设、分组、指标和置信度要求',
-      '帮我梳理推荐系统常见的冷启动策略，按适用场景分类',
-      '帮我制作一份模型上线前的 Checklist，覆盖性能、公平性和监控',
-    ],
-    tip: '实验、建模、调优 — 帮你加速算法迭代',
-  },
-  '工程': {
-    prompts: [
-      '帮我设计一份 Code Review 标准清单，覆盖性能、安全和可维护性',
-      '帮我搭建一个微服务架构的技术选型对比表',
-      '帮我制作一份线上故障复盘模板，结构化记录根因和改进措施',
-    ],
-    tip: '架构、代码、排障 — 你的技术搭档',
-  },
-  '运营': {
-    prompts: [
-      '帮我设计一套活动策划方案模板，从目标到执行到复盘',
-      '帮我搭建一份用户分层运营策略框架（新客/活跃/沉默/流失）',
-      '帮我制作一份日常数据监控看板的指标体系设计',
-    ],
-    tip: '策划、增长、数据 — 运营效率翻倍',
-  },
-  '测试': {
-    prompts: [
-      '帮我设计一份接口测试用例模板，覆盖正向、异常和边界场景',
-      '帮我搭建一个测试质量度量体系，包含关键指标和达标标准',
-      '帮我制作一份版本发布前的回归测试 Checklist',
-    ],
-    tip: '用例、报告、质量度量 — 让测试更高效',
-  },
-  '商务': {
-    prompts: [
-      '帮我制作一份客户提案框架，包含痛点分析、方案亮点和 ROI 测算逻辑',
-      '帮我设计一套客户跟进 SOP，从首次接触到签约的标准动作',
-      '帮我整理一份商务谈判的常见异议应对话术库',
-    ],
-    tip: '提案、谈判、签约 — 商务效率翻倍',
-  },
-}
+// ── Fallback suggestion (when YAML onboarding not configured) ──
 
 const DEFAULT_SUGGESTION = {
   prompts: [
@@ -148,14 +90,7 @@ const DEFAULT_SUGGESTION = {
     '帮我设计一套个人工作效率提升方案，包含时间管理和优先级策略',
     '帮我搭建一份跨部门协作的沟通模板，确保信息同步高效',
   ],
-  tip: '无论什么岗位，我都能帮你搭建专业的工作体系',
-}
-
-function getSuggestion(positionName: string) {
-  for (const [keyword, data] of Object.entries(PROMPT_SUGGESTIONS)) {
-    if (positionName.includes(keyword)) return data
-  }
-  return DEFAULT_SUGGESTION
+  tip: '我是你的专属 AI 助手，帮你高效完成日常工作',
 }
 
 // ── Onboarding steps ──
@@ -183,9 +118,11 @@ const TRUST_ITEMS = [
 
 // ── Main Component ──
 
-export default function PositionWelcome({ positionName, personality, knowledgeScope, onSend }: Props) {
+export default function PositionWelcome({ positionName, personality, knowledgeScope, onboarding, onSend }: Props) {
   const navigate = useNavigate()
-  const suggestion = getSuggestion(positionName)
+  const suggestion = (onboarding?.prompts?.length)
+    ? { tip: onboarding.tip, prompts: onboarding.prompts }
+    : DEFAULT_SUGGESTION
   const [showOnboarding, setShowOnboarding] = useState(true)
 
   // Readiness detection

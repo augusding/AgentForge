@@ -86,6 +86,15 @@ export interface Citation {
   source: string   // "vector" | "keyword" | "both"
 }
 
+export interface SkillInfo {
+  id: string
+  name: string
+  score: number
+  tools_required: string[]
+  tools_called: string[]
+  tools_missing: string[]
+}
+
 // ── 消息 ──
 
 export interface ChatMessage {
@@ -119,6 +128,8 @@ export interface ChatMessage {
   chat_mode?: boolean
   /** RAG 知识引用 */
   citations?: Citation[]
+  /** Skill 执行信息 */
+  skill?: SkillInfo
 }
 
 export interface ChatInput {

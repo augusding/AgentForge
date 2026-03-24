@@ -306,6 +306,19 @@ class MessageGateway:
                 self._ws_clients.discard(websocket)
                 logger.info("WS 客户端断开: %s", remote)
 
+        # 启动前检查端口是否被占用（watchmedo 重启场景）
+        import socket
+        try:
+            test_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            test_sock.settimeout(1)
+            result = test_sock.connect_ex(("127.0.0.1", self.port))
+            test_sock.close()
+            if result == 0:
+                logger.warning("WS 端口 %d 被占用，等待释放...", self.port)
+                await asyncio.sleep(3)
+        except Exception:
+            pass
+
         self._ws_server = await websockets.serve(
             _handler,
             "0.0.0.0",

@@ -959,13 +959,23 @@ function wfToReactFlow(
     }
   })
 
-  const rfEdges: Edge[] = wf.connections.map((c, i) => ({
-    id: `e_${c.source}_${c.target}_${i}`,
-    source: c.source,
-    target: c.target,
-    sourceHandle: c.sourceOutput > 0 ? `output-${c.sourceOutput}` : undefined,
-    targetHandle: c.targetInput > 0 ? `input-${c.targetInput}` : undefined,
-  }))
+  // 构建源节点输出数量映射，多输出节点的所有 handle 都带 ID
+  const nodeOutputCount: Record<string, number> = {}
+  for (const n of rfNodes) {
+    nodeOutputCount[n.id] = n.data.outputCount || 1
+  }
+
+  const rfEdges: Edge[] = wf.connections.map((c, i) => {
+    const srcOutputs = nodeOutputCount[c.source] || 1
+    return {
+      id: `e_${c.source}_${c.target}_${i}`,
+      source: c.source,
+      target: c.target,
+      // 多输出节点的所有 handle 都用 output-{i}（含 0），单输出用 undefined（默认 handle）
+      sourceHandle: srcOutputs > 1 ? `output-${c.sourceOutput}` : undefined,
+      targetHandle: undefined, // 输入始终单 handle，无需指定
+    }
+  })
 
   return { rfNodes, rfEdges }
 }

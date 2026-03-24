@@ -650,6 +650,11 @@ class APIChannel(BaseChannel):
         app.router.add_get("/api/v1/playbook/rules", self._handle_playbook_list)
         app.router.add_delete("/api/v1/playbook/rules/{rule_id}", self._handle_playbook_delete)
 
+        # ── V24: AI 记忆管理 ──
+        app.router.add_get("/api/v1/memories", self._handle_memories_list)
+        app.router.add_put("/api/v1/memories/{memory_id}", self._handle_memory_update)
+        app.router.add_delete("/api/v1/memories/{memory_id}", self._handle_memory_delete)
+
         # ── V4: Learning 路由 ────────────────────────────
         app.router.add_get("/api/v1/learning/overview", self._handle_learning_overview)
         app.router.add_get("/api/v1/learning/agent/{agent_id}", self._handle_learning_agent)
@@ -691,7 +696,9 @@ class APIChannel(BaseChannel):
         app.router.add_post("/api/v1/workstation/events/{event_id}/dismiss", self._handle_workstation_event_dismiss)
         app.router.add_post("/api/v1/workstation/signals", self._handle_workstation_signal)
         app.router.add_get("/api/v1/workstation/insights", self._handle_workstation_insights)
+        app.router.add_get("/api/v1/workstation/insights-v2", self._handle_workstation_insights_v2)
         app.router.add_get("/api/v1/workstation/risks", self._handle_workstation_risks)
+        # 注意：/insights 和 /risks 保留用于旧前端兼容，新前端使用 /insights-v2
         app.router.add_get("/api/v1/workstation/patterns", self._handle_workstation_patterns)
         app.router.add_delete("/api/v1/workstation/patterns/{pattern_id}", self._handle_workstation_pattern_delete)
         app.router.add_get("/api/v1/workstation/recent-outcomes", self._handle_workstation_recent_outcomes)
@@ -754,6 +761,9 @@ class APIChannel(BaseChannel):
         app.router.add_put("/api/v1/custom-tools/{tool_id}", self._handle_custom_tool_update)
         app.router.add_delete("/api/v1/custom-tools/{tool_id}", self._handle_custom_tool_delete)
 
+        # ── 语音转写 ──
+        app.router.add_post("/api/v1/voice/transcribe", self._handle_voice_transcribe)
+
         self._app = app
         self._runner = web.AppRunner(app)
         await self._runner.setup()
@@ -761,12 +771,68 @@ class APIChannel(BaseChannel):
         # 定期清理过期上传文件
         asyncio.ensure_future(self._cleanup_uploads_loop())
 
+        # 启动指标后台采集服务
+        await self._start_metric_collector()
+
+        # 启动前检查端口是否被占用（watchmedo 重启场景）
+        import socket as _socket
+        try:
+            _s = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
+            _s.settimeout(1)
+            if _s.connect_ex(("127.0.0.1", self.port)) == 0:
+                logger.warning("API 端口 %d 被占用，等待释放...", self.port)
+                await asyncio.sleep(3)
+            _s.close()
+        except Exception:
+            pass
+
         site = web.TCPSite(self._runner, "0.0.0.0", self.port)
         await site.start()
         logger.info("API 服务器启动: http://0.0.0.0:%d", self.port)
 
+    async def _start_metric_collector(self) -> None:
+        """启动指标后台采集服务"""
+        try:
+            from core.data_source import init_default_registry
+            from core.metric_collector import MetricCollector
+            from core.workstation import WorkstationEngine
+
+            store = getattr(self._engine, '_memory_store', None)
+            db_path = str(self._engine._data_dir / "memories.db") if hasattr(self._engine, '_data_dir') else ""
+            registry = init_default_registry(store, db_path=db_path)
+
+            # 加载所有岗位模板
+            ws = WorkstationEngine(self._engine.root_dir / "profiles")
+            positions = []
+            for industry_dir in (self._engine.root_dir / "profiles").iterdir():
+                if industry_dir.is_dir() and (industry_dir / "positions").exists():
+                    pos_map = ws.load_positions(industry_dir.name)
+                    positions.extend(pos_map.values())
+
+            self._metric_collector = MetricCollector(registry, positions)
+            await self._metric_collector.start()
+
+            # 配置 BusinessSignalExtractCallback 的指标名映射
+            from core.hooks import BusinessSignalExtractCallback
+            runner = getattr(self._engine, '_post_mission_runner', None)
+            if runner:
+                metric_names: dict[str, str] = {}
+                for pos in positions:
+                    for m in pos.dashboard_metrics:
+                        metric_names[m.name] = m.key
+                        metric_names[m.key] = m.key  # key 本身也做映射
+                for cb in runner._callbacks:
+                    if isinstance(cb, BusinessSignalExtractCallback):
+                        cb.set_metric_names(metric_names)
+                        break
+        except Exception as e:
+            logger.debug("MetricCollector 启动跳过: %s", e)
+            self._metric_collector = None
+
     async def stop_server(self) -> None:
         """停止 HTTP 服务器。"""
+        if getattr(self, '_metric_collector', None):
+            await self._metric_collector.stop()
         if self._runner:
             await self._runner.cleanup()
             logger.info("API 服务器已停止")
@@ -2316,17 +2382,27 @@ class APIChannel(BaseChannel):
             return self._json_response({"error": str(e)}, status=500)
 
     async def _handle_skill_assign_position(self, request) -> Any:
-        """POST /api/v1/skills/{skill_id}/assign — 分配到岗位"""
-        denied = self._require_admin(request)
-        if denied:
-            return denied
+        """POST /api/v1/skills/{skill_id}/assign — 安装到岗位（允许普通用户安装到自己的岗位）"""
+        user = request.get("user")
+        if not user:
+            return self._json_response({"error": "未登录"}, status=401)
         skill_id = request.match_info["skill_id"]
         body = await request.json()
         position_id = body.get("position_id", "")
         if not position_id:
             return self._json_response({"error": "position_id 必填"}, status=400)
         store = self._engine._memory_store
-        user = request.get("user", {})
+        user_id = user.get("sub", "")
+        org_id = self._get_org_id(request)
+        is_admin = user.get("role") in ("admin", "superadmin")
+
+        # 非管理员只能安装到自己当前的岗位
+        if not is_admin:
+            user_pos = await store.get_user_position(user_id, org_id)
+            if not user_pos or user_pos.get("position_id") != position_id:
+                return self._json_response(
+                    {"error": "只能安装到自己当前的岗位"}, status=403,
+                )
         import uuid as _uuid
         try:
             ok, msg = await store.create_skill_assignment(
@@ -4327,8 +4403,20 @@ class APIChannel(BaseChannel):
 
     async def _handle_knowledge_batch_upload(self, request) -> Any:
         """POST /api/v1/knowledge/batch-upload — 批量上传，SSE 进度流。"""
+        try:
+            return await self._do_knowledge_batch_upload(request)
+        except Exception as e:
+            logger.exception("批量上传顶层异常: %s", e)
+            return self._json_response(
+                {"error": "Internal Error", "message": f"批量上传失败: {e}"},
+                status=500,
+            )
+
+    async def _do_knowledge_batch_upload(self, request) -> Any:
+        """批量上传实际逻辑。"""
         import json as _json
         import asyncio
+        from aiohttp import web
 
         org_id = self._get_org_id(request)
         kb, meta = self._get_knowledge(org_id)
@@ -4598,6 +4686,7 @@ class APIChannel(BaseChannel):
             from knowledge.connectors.folder import FolderConnector  # noqa
             from knowledge.connectors.database import DatabaseConnector  # noqa
             from knowledge.connectors.api_connector import ApiConnector  # noqa
+            from knowledge.connectors.metric_api import MetricApiConnector  # noqa
             from knowledge.connectors.presets import FeishuConnector, ConfluenceConnector, DingTalkConnector, TencentDocsConnector  # noqa
         except ImportError:
             pass
@@ -4844,7 +4933,8 @@ class APIChannel(BaseChannel):
             return self._json_response([])
         org_id = self._get_org_id(request)
         try:
-            sessions = await self._engine._memory_store.list_chat_sessions(limit=30, org_id=org_id)
+            user_id = self._get_user_id(request)
+            sessions = await self._engine._memory_store.list_chat_sessions(limit=30, org_id=org_id, user_id=user_id)
         except Exception:
             return self._json_response([])
         return self._json_response(sessions)
@@ -4895,7 +4985,8 @@ class APIChannel(BaseChannel):
             return self._json_response([])
         org_id = self._get_org_id(request)
         try:
-            rows = await self._engine._memory_store.get_conversation_history(session_id, limit=200, org_id=org_id)
+            user_id = self._get_user_id(request)
+            rows = await self._engine._memory_store.get_conversation_history(session_id, limit=200, org_id=org_id, user_id=user_id)
         except Exception:
             return self._json_response([])
         messages = []
@@ -5025,23 +5116,34 @@ class APIChannel(BaseChannel):
                             await db.execute(
                                 """UPDATE memories SET importance = 0.1
                                    WHERE category = 'conversation_outcome'
-                                   AND metadata LIKE ? AND importance > 0.1""",
-                                (f'%"message_id": "{message_id}"%',),
+                                   AND mission_id = ? AND importance > 0.1""",
+                                (session_id,),
                             )
                             await db.commit()
                     except Exception:
                         pass
 
                 elif rating == "up":
-                    # 正反馈 → 提升相关记忆的 importance
+                    # 1. 正反馈 → 提升相关 learned_pattern 的置信度
+                    if getattr(self._engine, '_learned_store', None):
+                        user_msg = await store.get_message_before(session_id, message_id)
+                        if user_msg:
+                            pos_data = await store.get_user_position(user_id, org_id) if user_id else None
+                            pos_id = pos_data.get("position_id", "") if pos_data else ""
+                            await self._engine._learned_store.boost_confidence(
+                                user_id=user_id, position_id=pos_id,
+                                pattern_key=user_msg[:100], org_id=org_id,
+                            )
+
+                    # 2. 正反馈 → 提升相关记忆的 importance
                     try:
                         import aiosqlite
                         async with aiosqlite.connect(str(self._engine._data_dir / "memories.db")) as db:
                             await db.execute(
                                 """UPDATE memories SET importance = MIN(importance + 0.2, 1.0)
                                    WHERE category = 'conversation_outcome'
-                                   AND metadata LIKE ? AND importance < 1.0""",
-                                (f'%"message_id": "{message_id}"%',),
+                                   AND mission_id = ? AND importance < 1.0""",
+                                (session_id,),
                             )
                             await db.commit()
                     except Exception:
@@ -5063,8 +5165,9 @@ class APIChannel(BaseChannel):
     async def _handle_session_feedbacks(self, request) -> Any:
         """GET /api/v1/chat/sessions/{session_id}/feedbacks — 获取会话所有反馈。"""
         session_id = request.match_info["session_id"]
+        user_id = self._get_user_id(request)
         store = self._engine._memory_store
-        feedbacks = await store.get_session_feedbacks(session_id)
+        feedbacks = await store.get_session_feedbacks(session_id, user_id=user_id)
         return self._json_response(feedbacks)
 
     # ── V23: Playbook 经验规则管理 ──────────────────────
@@ -5086,7 +5189,8 @@ class APIChannel(BaseChannel):
             pass
 
         from memory.playbook import PersonalPlaybook
-        pb = PersonalPlaybook(agent_id, str(self._engine._data_dir / "memories.db"))
+        pb = PersonalPlaybook(agent_id, str(self._engine._data_dir / "memories.db"),
+                              user_id=user_id, org_id=org_id)
         rules = await pb.get_all_rules()
 
         return self._json_response({
@@ -5108,17 +5212,111 @@ class APIChannel(BaseChannel):
         })
 
     async def _handle_playbook_delete(self, request) -> Any:
-        """DELETE /api/v1/playbook/rules/{rule_id} — 删除指定的 Playbook 规则。"""
+        """DELETE /api/v1/playbook/rules/{rule_id} — 删除指定的 Playbook 规则（按用户隔离）。"""
         rule_id = request.match_info["rule_id"]
+        user_id = self._get_user_id(request)
+        org_id = self._get_org_id(request)
         try:
             import aiosqlite
             db_path = str(self._engine._data_dir / "memories.db")
             async with aiosqlite.connect(db_path) as db:
-                cursor = await db.execute("DELETE FROM playbook WHERE id = ?", (rule_id,))
+                # 校验归属后再删除
+                sql = "DELETE FROM playbook WHERE id = ?"
+                params: list = [rule_id]
+                if user_id:
+                    sql += " AND user_id = ?"
+                    params.append(user_id)
+                if org_id:
+                    sql += " AND org_id = ?"
+                    params.append(org_id)
+                cursor = await db.execute(sql, params)
                 await db.commit()
                 if cursor.rowcount > 0:
-                    logger.info("Playbook 规则已删除: %s", rule_id)
+                    logger.info("Playbook 规则已删除: %s (user=%s)", rule_id, user_id)
                     return self._json_response({"ok": True, "deleted": rule_id})
+                else:
+                    return self._json_response({"error": "Not Found"}, status=404)
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    # ── V24: AI 记忆管理 API ──────────────────────────
+
+    async def _handle_memories_list(self, request) -> Any:
+        """GET /api/v1/memories — 查看用户的 AI 长期记忆。"""
+        user = request.get("user", {})
+        user_id = user.get("sub", "")
+        org_id = self._get_org_id(request)
+        category = request.rel_url.query.get("category", "")  # distilled, conversation_outcome, user_directive, or ""
+
+        try:
+            import aiosqlite
+            db_path = str(self._engine._data_dir / "memories.db")
+            async with aiosqlite.connect(db_path) as db:
+                if category:
+                    cursor = await db.execute(
+                        """SELECT id, content, type, importance, category, source,
+                                  importance_label, created_at
+                           FROM memories WHERE type = 'long_term' AND org_id = ? AND category = ?
+                           ORDER BY importance DESC, created_at DESC LIMIT 50""",
+                        (org_id, category),
+                    )
+                else:
+                    cursor = await db.execute(
+                        """SELECT id, content, type, importance, category, source,
+                                  importance_label, created_at
+                           FROM memories WHERE type = 'long_term' AND org_id = ?
+                           AND category IN ('distilled', 'conversation_outcome', 'user_directive', 'insight')
+                           ORDER BY importance DESC, created_at DESC LIMIT 50""",
+                        (org_id,),
+                    )
+                rows = await cursor.fetchall()
+
+            return self._json_response({
+                "memories": [
+                    {
+                        "id": r[0], "content": r[1], "type": r[2],
+                        "importance": r[3], "category": r[4], "source": r[5],
+                        "importance_label": r[6], "created_at": r[7],
+                    }
+                    for r in rows
+                ],
+            })
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_memory_update(self, request) -> Any:
+        """PUT /api/v1/memories/{memory_id} — 编辑记忆内容或重要度。"""
+        memory_id = request.match_info["memory_id"]
+        try:
+            body = await request.json()
+        except Exception:
+            return self._json_response({"error": "Bad Request"}, status=400)
+
+        updates = {}
+        if "content" in body:
+            updates["content"] = body["content"]
+        if "importance" in body:
+            updates["importance"] = max(0.0, min(1.0, float(body["importance"])))
+        if not updates:
+            return self._json_response({"error": "No updates"}, status=400)
+
+        try:
+            await self._engine._memory_store.update(memory_id, updates)
+            return self._json_response({"ok": True, "updated": memory_id})
+        except Exception as e:
+            return self._json_response({"error": str(e)}, status=500)
+
+    async def _handle_memory_delete(self, request) -> Any:
+        """DELETE /api/v1/memories/{memory_id} — 删除一条记忆。"""
+        memory_id = request.match_info["memory_id"]
+        try:
+            import aiosqlite
+            db_path = str(self._engine._data_dir / "memories.db")
+            async with aiosqlite.connect(db_path) as db:
+                cursor = await db.execute("DELETE FROM memories WHERE id = ?", (memory_id,))
+                await db.commit()
+                if cursor.rowcount > 0:
+                    return self._json_response({"ok": True, "deleted": memory_id})
                 else:
                     return self._json_response({"error": "Not Found"}, status=404)
         except Exception as e:
@@ -5302,7 +5500,7 @@ class APIChannel(BaseChannel):
                 store = self._engine._memory_store
                 await store.save_conversation_message(
                     session_id=msg.session_id, role="user", content=content,
-                    org_id=chat_org_id,
+                    org_id=chat_org_id, user_id=chat_user_id,
                 )
                 await store.save_conversation_message(
                     session_id=msg.session_id, role="assistant",
@@ -5311,6 +5509,7 @@ class APIChannel(BaseChannel):
                     model_used=result.get("model_used", ""),
                     tokens_used=result.get("tokens_used", 0),
                     org_id=chat_org_id,
+                    user_id=chat_user_id,
                 )
             except Exception as e:
                 logger.warning("保存对话历史失败: %s", e)
@@ -5478,13 +5677,14 @@ class APIChannel(BaseChannel):
 
         # ── 保存对话历史到数据库 ──
         stream_org_id = self._get_org_id(request)
+        stream_user_id = self._get_user_id(request)
         if session_id and self._engine and self._engine._memory_store:
             try:
                 store = self._engine._memory_store
                 # 保存用户消息
                 await store.save_conversation_message(
                     session_id=msg.session_id, role="user", content=content,
-                    org_id=stream_org_id,
+                    org_id=stream_org_id, user_id=stream_user_id,
                 )
                 # 保存 Agent 回复
                 if final_content.strip():
@@ -5495,7 +5695,7 @@ class APIChannel(BaseChannel):
                         agent_name=final_agent_name,
                         model_used=final_model,
                         tokens_used=final_tokens,
-                        org_id=stream_org_id,
+                        org_id=stream_org_id, user_id=stream_user_id,
                     )
             except Exception as e:
                 logger.warning("保存对话历史失败: %s", e)
@@ -5509,18 +5709,57 @@ class APIChannel(BaseChannel):
                     content=_mem_summary,
                     type="long_term",
                     importance=0.6,
+                    mission_id=msg.session_id or "",
                     category="conversation_outcome",
                     source="auto_conversation",
                     importance_label="medium",
                     org_id=stream_org_id,
-                    metadata=json.dumps({
-                        "session_id": msg.session_id or "",
-                        "message_id": msg_id,
-                        "feedback": "pending",
-                    }),
                 )
             except Exception:
                 pass
+
+        # ── V24: 对话级语义蒸馏（异步，不阻塞响应）──
+        if (final_content.strip() and content and len(content) >= 10
+                and len(final_content) >= 50
+                and self._engine and self._engine._llm_client):
+            try:
+                from memory.distiller import MemoryDistiller
+
+                _distiller = MemoryDistiller(
+                    self._engine._llm_client,
+                    str(self._engine._data_dir / "memories.db"),
+                )
+
+                # 获取已有偏好（用于去重）
+                _existing_prefs = {}
+                _existing_patterns = []
+                if getattr(self._engine, '_learned_store', None):
+                    pos_data = await self._engine._memory_store.get_user_position(
+                        stream_user_id, stream_org_id,
+                    ) if stream_user_id else None
+                    _pos_id = pos_data.get("position_id", "") if pos_data else ""
+                    if _pos_id:
+                        _existing_prefs = await self._engine._learned_store.get_param_preferences(
+                            stream_user_id, _pos_id, stream_org_id,
+                        )
+                        _existing_patterns = await self._engine._memory_store.get_user_patterns(
+                            stream_user_id, _pos_id,
+                        )
+
+                # 异步蒸馏（不等结果）
+                asyncio.create_task(_distiller.distill_conversation(
+                    user_message=content[:500],
+                    assistant_response=final_content[:500],
+                    tools_used=_tools_used,
+                    agent_id=final_agent_id or "_workstation",
+                    user_id=stream_user_id,
+                    position_id=_pos_id if '_pos_id' in dir() else "",
+                    org_id=stream_org_id,
+                    existing_prefs=_existing_prefs,
+                    existing_patterns=_existing_patterns,
+                ))
+            except Exception as _de:
+                logger.debug("对话蒸馏启动跳过: %s", _de)
 
         # ── V21: 保存用量分析 ──
         user = request.get("user", {})
@@ -7387,6 +7626,10 @@ class APIChannel(BaseChannel):
                     "open_tickets": (15, -2), "avg_response_time": (28.5, -3.5),
                     "first_resolve_rate": (83.2, 1.8), "nps_score": (42, 3),
                     "ka_retention": (94.5, 1.2),
+                    # 汇报管理
+                    "redundancy_rate": (24.5, -3.2), "delta_ratio": (68.3, 5.1),
+                    "todo_completion_rate": (87.5, 2.8), "todo_overdue_count": (2, -1),
+                    "avg_quality_score": (7.6, 0.3),
                 }
                 for metric in home_data["metrics"]:
                     demo = _DEMO_METRICS.get(metric["key"])
@@ -7408,6 +7651,31 @@ class APIChannel(BaseChannel):
             home_data["assigned"] = True
             home_data["pending_approvals"] = pending_approvals
             home_data["user_name"] = user.get("display_name") or user.get("username", "")
+
+            # 注入 quick_workflows（从岗位 YAML 读取）
+            quick_workflows = []
+            try:
+                pos_yaml_path = (
+                    self._engine.root_dir / "profiles"
+                    / user_pos["industry"] / "positions"
+                    / f"{user_pos['position_id']}.yaml"
+                )
+                if pos_yaml_path.exists():
+                    import yaml as _yaml
+                    with open(pos_yaml_path, "r", encoding="utf-8") as _f:
+                        pos_data = _yaml.safe_load(_f) or {}
+                    for qw in pos_data.get("quick_workflows", []):
+                        quick_workflows.append({
+                            "id": qw.get("id", ""),
+                            "name": qw.get("name", ""),
+                            "description": qw.get("description", ""),
+                            "icon": qw.get("icon", "play"),
+                            "trigger": qw.get("trigger", "manual"),
+                            "workflow_ref": qw.get("workflow_ref", ""),
+                        })
+            except Exception:
+                pass
+            home_data["quick_workflows"] = quick_workflows
 
             # 注入最近对话列表
             recent_chats = []
@@ -7545,17 +7813,36 @@ class APIChannel(BaseChannel):
             has_dag = False
 
             try:
+                # 策略1: 从岗位模板的 quick_workflows 查找 workflow_ref
                 user_pos = await self._engine._memory_store.get_user_position(
                     user_id, org_id,
                 )
                 if user_pos:
-                    from core.workstation import WorkstationEngine
-                    ws = WorkstationEngine(self._engine.root_dir / "profiles")
-                    pos_template = ws.get_position(
-                        user_pos["industry"], user_pos["position_id"],
+                    # 读取岗位 YAML 中的 quick_workflows 定义
+                    pos_yaml_path = (
+                        self._engine.root_dir / "profiles"
+                        / user_pos["industry"] / "positions"
+                        / f"{user_pos['position_id']}.yaml"
                     )
-                    if pos_template:
-                        pass  # quick_workflows removed; workflow lookup via WorkflowStore
+                    if pos_yaml_path.exists():
+                        import yaml as _yaml
+                        with open(pos_yaml_path, "r", encoding="utf-8") as _f:
+                            pos_data = _yaml.safe_load(_f) or {}
+                        for qw in pos_data.get("quick_workflows", []):
+                            if qw.get("id") == workflow_id and qw.get("workflow_ref"):
+                                resolved_wf_name = qw["workflow_ref"]
+                                wf_description = qw.get("description", "")
+                                break
+
+                # 策略2: 从 bundle 的 V2 工作流中查找（按名称精确匹配）
+                bundle = self._engine.bundle
+                if bundle:
+                    wf = bundle.get_workflow_v2(resolved_wf_name)
+                    if wf:
+                        has_dag = True
+                        wf_description = wf_description or wf.description
+                        logger.info("工位快捷流程 '%s' → DAG '%s' (%d nodes)",
+                                    workflow_id, resolved_wf_name, len(wf.nodes))
             except Exception as e:
                 logger.debug("解析 workflow_ref 跳过: %s", e)
 
@@ -7743,8 +8030,9 @@ class APIChannel(BaseChannel):
     # ── V19: 工位驾驶舱 API ──────────────────────────────────
 
     async def _handle_workstation_focus(self, request):
-        """GET /api/v1/workstation/focus — AI生成今日聚焦项"""
+        """GET /api/v1/workstation/focus — 聚焦项 (支持 range=today|week|month)"""
         try:
+            time_range = request.rel_url.query.get("range", "today")
             user = request.get("user")
             if not user:
                 return self._json_response({"error": "未登录"}, status=401)
@@ -7757,6 +8045,98 @@ class APIChannel(BaseChannel):
             pos = await store.get_user_position(user_id, org_id)
             position_id = pos["position_id"] if pos else ""
 
+            # ── 周/月视图：基于跟进+工作项聚合 ──
+            if time_range in ("week", "month"):
+                from datetime import date, timedelta
+                today = date.today()
+                focus_items = []
+
+                # 获取跟进事项（跨天维度）
+                try:
+                    from core.daily_context import get_followups as _get_followups
+                    followups = await _get_followups(position_id)
+                    active_fus = [f for f in followups if not f.get("done")]
+
+                    if time_range == "week":
+                        week_start = today - timedelta(days=today.weekday())
+                        week_end = week_start + timedelta(days=6)
+                        for fu in active_fus:
+                            due = fu.get("due_date", "")
+                            urgency = "low"
+                            if due:
+                                try:
+                                    due_d = date.fromisoformat(due)
+                                    if due_d < today:
+                                        urgency = "high"  # 逾期
+                                    elif due_d <= week_end:
+                                        urgency = "mid"  # 本周到期
+                                except ValueError:
+                                    pass
+                            focus_items.append({
+                                "id": fu.get("id", ""),
+                                "type": "followup",
+                                "title": fu.get("text", ""),
+                                "summary": f"{'等我处理' if fu.get('direction') == 'waiting_me' else '等对方'}"
+                                           + (f" @{fu.get('person', '')}" if fu.get("person") else "")
+                                           + (f" 截止{due}" if due else ""),
+                                "urgency": urgency,
+                                "actions": ["ai_assist"],
+                            })
+                    else:
+                        # month: 所有未完成跟进
+                        for fu in active_fus:
+                            due = fu.get("due_date", "")
+                            urgency = "mid"
+                            if due:
+                                try:
+                                    if date.fromisoformat(due) < today:
+                                        urgency = "high"
+                                except ValueError:
+                                    pass
+                            focus_items.append({
+                                "id": fu.get("id", ""),
+                                "type": "followup",
+                                "title": fu.get("text", ""),
+                                "summary": f"截止{due}" if due else "",
+                                "urgency": urgency,
+                                "actions": ["ai_assist"],
+                            })
+                except Exception:
+                    pass
+
+                # 获取工作项
+                try:
+                    from core.daily_context import get_work_items as _get_work_items
+                    work_items = await _get_work_items(position_id)
+                    active_wis = [w for w in work_items if w.get("status") != "done"]
+                    for wi in active_wis[:10]:
+                        urgency = "low"
+                        st = wi.get("status", "")
+                        if st == "blocked":
+                            urgency = "high"
+                        elif st == "at_risk":
+                            urgency = "mid"
+                        focus_items.append({
+                            "id": wi.get("id", ""),
+                            "type": "work_item",
+                            "title": wi.get("title", ""),
+                            "summary": f"进度 {wi.get('progress_pct', 0)}%"
+                                       + (f" · {wi.get('milestone', '')}" if wi.get("milestone") else "")
+                                       + (f" · 截止{wi.get('due_date', '')}" if wi.get("due_date") else ""),
+                            "urgency": urgency,
+                            "actions": ["ai_assist"],
+                        })
+                except Exception:
+                    pass
+
+                # 按紧急度排序
+                urgency_order = {"high": 0, "mid": 1, "low": 2}
+                focus_items.sort(key=lambda x: urgency_order.get(x.get("urgency", "low"), 2))
+                return self._json_response({
+                    "focus_items": focus_items[:12],
+                    "time_range": time_range,
+                })
+
             # Use FocusGenerator if wired
             focus_gen = getattr(self, '_focus_generator', None)
             if focus_gen:
@@ -7768,7 +8148,7 @@ class APIChannel(BaseChannel):
                     if position_id:
                         from datetime import date
                         today = date.today().isoformat()
-                        ctx = await get_full_context(position_id, today)
+                        ctx = await get_full_context(position_id, today, user_id=user_id)
                         priorities = ctx.get("priorities", [])
                         schedule = ctx.get("schedule", [])
                 except Exception:
@@ -7783,10 +8163,6 @@ class APIChannel(BaseChannel):
                 return self._json_response({"focus_items": focus_items[:8]})
 
             # Fallback: original inline logic
-            # Get pending events (approvals, workflow waiting)
-            events = await store.get_workstation_events(user_id, limit=10, status="active")
-            pending_events = [e for e in events if e["event_type"] in ("approval_needed", "workflow_waiting")]
-
             # Get daily context (priorities, schedule)
             priorities = []
             schedule = []
@@ -7795,7 +8171,7 @@ class APIChannel(BaseChannel):
                 if position_id:
                     from datetime import date
                     today = date.today().isoformat()
-                    ctx = await get_full_context(position_id, today)
+                    ctx = await get_full_context(position_id, today, user_id=user_id)
                     priorities = ctx.get("priorities", [])
                     schedule = ctx.get("schedule", [])
             except Exception:
@@ -7807,20 +8183,7 @@ class APIChannel(BaseChannel):
             # Build focus items
             focus_items = []
 
-            # 1. Urgent: pending approvals & workflow items needing action
-            for evt in pending_events:
-                focus_items.append({
-                    "id": evt["id"],
-                    "type": "action_needed",
-                    "title": evt["title"],
-                    "summary": evt["summary"],
-                    "urgency": "high",
-                    "context_id": evt["context_id"],
-                    "context_data": evt["context_data"],
-                    "actions": ["handle", "view_detail"],
-                })
-
-            # 2. Today's incomplete priorities
+            # 1. Today's incomplete priorities
             incomplete = [p for p in priorities if not p.get("done")]
             for p in incomplete:
                 focus_items.append({
@@ -7832,7 +8195,7 @@ class APIChannel(BaseChannel):
                     "actions": ["start", "ai_assist"],
                 })
 
-            # 3. Upcoming schedule (next 2 hours)
+            # 3. Today's schedule (未完成的今日日程)
             now = datetime.now()
             for s in schedule:
                 try:
@@ -7840,13 +8203,13 @@ class APIChannel(BaseChannel):
                         year=now.year, month=now.month, day=now.day
                     )
                     diff_min = (t - now).total_seconds() / 60
-                    if 0 < diff_min <= 120:
+                    if diff_min > 0:
                         focus_items.append({
                             "id": s.get("id", ""),
                             "type": "schedule",
                             "title": s.get("title", ""),
                             "summary": f"{s.get('time', '')} - {s.get('duration', '')}分钟",
-                            "urgency": "low" if diff_min > 30 else "mid",
+                            "urgency": "high" if diff_min <= 15 else ("mid" if diff_min <= 60 else "low"),
                             "actions": ["ai_prepare"],
                         })
                 except (ValueError, TypeError):
@@ -7859,17 +8222,28 @@ class APIChannel(BaseChannel):
             return self._json_response({"error": str(e)}, status=500)
 
     async def _handle_workstation_live_feed(self, request):
-        """GET /api/v1/workstation/live-feed — 获取活水流事件"""
+        """GET /api/v1/workstation/live-feed — 获取活水流事件
+
+        Query params:
+          limit: int (default 30) — 仅 today 模式使用
+          range: 'today' | 'week' | 'month' (default 'today')
+        """
         try:
             user = request.get("user")
             if not user:
                 return self._json_response({"error": "未登录"}, status=401)
 
             user_id = user.get("sub", "")
-            limit = int(request.rel_url.query.get("limit", "30"))
+            time_range = request.rel_url.query.get("range", "today")
             store = self._engine._memory_store
-            events = await store.get_workstation_events(user_id, limit=limit)
-            return self._json_response({"events": events})
+
+            if time_range in ("week", "month"):
+                data = await store.get_workstation_events_aggregated(user_id, time_range)
+                return self._json_response(data)
+            else:
+                limit = int(request.rel_url.query.get("limit", "30"))
+                events = await store.get_workstation_events(user_id, limit=limit)
+                return self._json_response({"events": events})
 
         except Exception as e:
             logger.exception("workstation live-feed 失败: %s", e)
@@ -7921,7 +8295,7 @@ class APIChannel(BaseChannel):
             return self._json_response({"error": str(e)}, status=500)
 
     async def _handle_workstation_insights(self, request):
-        """GET /api/v1/workstation/insights — AI洞察（基于用户数据趋势）"""
+        """GET /api/v1/workstation/insights — AI洞察（支持 range=today|week|month）"""
         try:
             user = request.get("user")
             if not user:
@@ -7929,10 +8303,20 @@ class APIChannel(BaseChannel):
 
             user_id = user.get("sub", "")
             org_id = self._get_org_id(request)
+            time_range = request.rel_url.query.get("range", "today")
             store = self._engine._memory_store
 
             pos = await store.get_user_position(user_id, org_id)
             position_id = pos["position_id"] if pos else ""
+
+            # ── 周/月视图：基于 period_stats 生成洞察 ──
+            if time_range in ("week", "month"):
+                period_stats = await store.get_period_stats(user_id, time_range)
+                return self._json_response({
+                    "insights": [],
+                    "period_stats": period_stats,
+                    "time_range": time_range,
+                })
 
             # Use InsightEngine if wired
             insight_eng = getattr(self, '_insight_engine', None)
@@ -8028,7 +8412,7 @@ class APIChannel(BaseChannel):
             if llm and len(risks) >= 3:
                 try:
                     from core.daily_context import get_full_context
-                    ctx = await get_full_context(position_id)
+                    ctx = await get_full_context(position_id, user_id=user_id)
                     synthesis = await risk_engine.ai_risk_synthesis(risks, ctx, llm)
                     risks.extend(synthesis)
                 except Exception as e:
@@ -8044,6 +8428,68 @@ class APIChannel(BaseChannel):
             import traceback
             traceback.print_exc()
             return self._json_response({"risks": [], "error": str(e)})
+
+    async def _handle_workstation_insights_v2(self, request):
+        """GET /api/v1/workstation/insights-v2 — 统一洞察引擎（风险+机会，四层分类）"""
+        try:
+            user = request.get("user")
+            if not user:
+                return self._json_response({"error": "未登录"}, status=401)
+
+            user_id = user.get("sub", "")
+            org_id = self._get_org_id(request)
+            store = self._engine._memory_store
+
+            pos = await store.get_user_position(user_id, org_id)
+            if not pos:
+                return self._json_response({"items": [], "counts": {"risk": 0, "opportunity": 0, "alert": 0}})
+
+            position_id = pos["position_id"]
+
+            # 加载岗位模板的 dashboard_metrics
+            dashboard_metrics = None
+            try:
+                from core.workstation import WorkstationEngine
+                ws = WorkstationEngine(self._engine.root_dir / "profiles")
+                pt = ws.get_position(pos["industry"], position_id)
+                if pt and hasattr(pt, "dashboard_metrics"):
+                    dashboard_metrics = [
+                        m.__dict__ if hasattr(m, "__dict__") else m
+                        for m in pt.dashboard_metrics
+                    ]
+            except Exception:
+                pass
+
+            from core.insight_engine import UnifiedInsightEngine
+            engine = UnifiedInsightEngine(memory_store=store)
+            llm = getattr(self._engine, '_llm_client', None)
+
+            items = await engine.generate(
+                position_id=position_id,
+                user_id=user_id,
+                dashboard_metrics=dashboard_metrics,
+                llm_client=llm,
+            )
+
+            # 统计
+            counts = {"risk": 0, "opportunity": 0, "alert": 0}
+            for item in items:
+                t = item.insight_type
+                if t in counts:
+                    counts[t] += 1
+
+            return self._json_response({
+                "items": [item.to_dict() for item in items],
+                "counts": counts,
+                "total": len(items),
+            })
+        except Exception as e:
+            logger.exception("insights-v2 失败: %s", e)
+            return self._json_response({
+                "items": [],
+                "counts": {"risk": 0, "opportunity": 0, "alert": 0},
+                "error": str(e),
+            })
 
     async def _handle_workstation_patterns(self, request):
         """GET /api/v1/workstation/patterns — 获取用户行为模式（AI学习透明度）"""
@@ -8195,7 +8641,8 @@ class APIChannel(BaseChannel):
         if not pos_id:
             return self._json_response({"error": "未分配岗位"}, status=400)
         day = request.rel_url.query.get("date")
-        data = await get_full_context(pos_id, day)
+        user_id = self._get_user_id(request)
+        data = await get_full_context(pos_id, day, user_id=user_id)
         return self._json_response(data)
 
     async def _handle_dc_priority_add(self, request) -> Any:
@@ -8208,11 +8655,13 @@ class APIChannel(BaseChannel):
         text = body.get("text", "").strip()
         if not text:
             return self._json_response({"error": "text 必填"}, status=400)
+        user_id = self._get_user_id(request)
         item = await add_priority(
             pos_id, text,
             priority=body.get("priority", "mid"),
             source=body.get("source", "manual"),
             day=body.get("date"),
+            user_id=user_id,
         )
         return self._json_response(item)
 
@@ -8239,6 +8688,7 @@ class APIChannel(BaseChannel):
         body = await request.json()
         if not body.get("time") or not body.get("title"):
             return self._json_response({"error": "time 和 title 必填"}, status=400)
+        user_id = self._get_user_id(request)
         item = await add_schedule(
             pos_id,
             time=body["time"],
@@ -8246,6 +8696,7 @@ class APIChannel(BaseChannel):
             duration_min=body.get("duration_min", 60),
             type_=body.get("type", "meeting"),
             day=body.get("date"),
+            user_id=user_id,
         )
         return self._json_response(item)
 
@@ -8265,6 +8716,7 @@ class APIChannel(BaseChannel):
         text = body.get("text", "").strip()
         if not text:
             return self._json_response({"error": "text 必填"}, status=400)
+        user_id = self._get_user_id(request)
         item = await add_followup(
             pos_id, text,
             direction=body.get("direction", "waiting_them"),
@@ -8272,6 +8724,7 @@ class APIChannel(BaseChannel):
             due_date=body.get("due_date", ""),
             source=body.get("source", "manual"),
             day=body.get("date"),
+            user_id=user_id,
         )
         return self._json_response(item)
 
@@ -8488,6 +8941,83 @@ class APIChannel(BaseChannel):
 
         return self._json_response({"ok": True})
 
+    # ── 语音转写 ──────────────────────────────────────────────
+
+    async def _handle_voice_transcribe(self, request) -> Any:
+        """POST /api/v1/voice/transcribe — 上传音频，返回清理后的文本。
+
+        multipart/form-data，字段 audio: 音频文件 (webm/wav/mp3 等)。
+        返回: {"raw_text": "...", "cleaned_text": "..."}
+        """
+        import tempfile
+        import os
+
+        try:
+            reader = await request.multipart()
+        except Exception:
+            return self._json_response(
+                {"error": "请使用 multipart/form-data 上传音频"}, status=400)
+
+        audio_field = None
+        async for field in reader:
+            if field.name == "audio":
+                audio_field = field
+                break
+
+        if not audio_field:
+            return self._json_response(
+                {"error": "缺少 audio 字段"}, status=400)
+
+        # 读取音频到临时文件
+        max_size = 25 * 1024 * 1024  # 25MB
+        total = 0
+        tmp = tempfile.NamedTemporaryFile(
+            suffix=".webm", delete=False,
+            dir=str(self._upload_dir or "data/uploads"),
+        )
+        try:
+            while True:
+                chunk = await audio_field.read_chunk(8192)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_size:
+                    tmp.close()
+                    os.unlink(tmp.name)
+                    return self._json_response(
+                        {"error": "音频文件超过 25MB 限制"}, status=413)
+                tmp.write(chunk)
+            tmp.close()
+
+            if total < 1000:
+                os.unlink(tmp.name)
+                return self._json_response(
+                    {"error": "音频太短，请重试"}, status=400)
+
+            # ASR 转写
+            from core.voice import transcribe_audio, refine_transcript
+            raw_text = await transcribe_audio(tmp.name)
+
+            # LLM 润色
+            cleaned = raw_text
+            llm = getattr(self._engine, '_llm_client', None) if self._engine else None
+            if llm and len(raw_text) > 5:
+                cleaned = await refine_transcript(llm, raw_text)
+
+            return self._json_response({
+                "raw_text": raw_text,
+                "cleaned_text": cleaned,
+            })
+        except Exception as e:
+            logger.error("语音转写失败: %s", e)
+            return self._json_response(
+                {"error": "语音转写失败", "message": str(e)}, status=500)
+        finally:
+            try:
+                os.unlink(tmp.name)
+            except OSError:
+                pass
+
     # ── 可视化工作流引擎 handlers ────────────────────────
 
     def _get_wfe(self):
@@ -8509,22 +9039,26 @@ class APIChannel(BaseChannel):
         return self._json_response({"nodes": registry.get_catalog()})
 
     async def _handle_wfe_list(self, request) -> Any:
-        """GET /api/v1/workflow-engine/workflows — 列出工作流。"""
+        """GET /api/v1/workflow-engine/workflows — 列出工作流（按组织隔离）。"""
         store, _, _ = self._get_wfe()
         if not store:
             return self._json_response({"error": "Workflow engine not initialized"}, status=503)
-        workflows = await store.list_workflows()
+        org_id = self._get_org_id(request)
+        user_id = self._get_user_id(request)
+        workflows = await store.list_workflows(org_id=org_id, user_id=user_id)
         return self._json_response({"workflows": workflows})
 
     async def _handle_wfe_create(self, request) -> Any:
-        """POST /api/v1/workflow-engine/workflows — 创建工作流。"""
+        """POST /api/v1/workflow-engine/workflows — 创建工作流（绑定组织和用户）。"""
         store, _, _ = self._get_wfe()
         if not store:
             return self._json_response({"error": "Workflow engine not initialized"}, status=503)
         body = await request.json()
         from core.workflow.types import Workflow as WFModel
         wf = WFModel.from_dict(body)
-        saved = await store.save_workflow(wf)
+        org_id = self._get_org_id(request)
+        user_id = self._get_user_id(request)
+        saved = await store.save_workflow(wf, org_id=org_id, user_id=user_id)
         return self._json_response(saved.to_dict())
 
     async def _handle_wfe_get(self, request) -> Any:
@@ -8548,7 +9082,9 @@ class APIChannel(BaseChannel):
         from core.workflow.types import Workflow as WFModel
         wf = WFModel.from_dict(body)
         wf.id = wf_id
-        saved = await store.save_workflow(wf)
+        org_id = self._get_org_id(request)
+        user_id = self._get_user_id(request)
+        saved = await store.save_workflow(wf, org_id=org_id, user_id=user_id)
         # 自动注册/注销定时和 Webhook 触发器
         await self._sync_triggers(saved)
         return self._json_response(saved.to_dict())
@@ -8582,15 +9118,70 @@ class APIChannel(BaseChannel):
         variables = body.get("variables", {})
         # 自动加载 Pin Data，执行时跳过已固定数据的节点
         pinned_data = await store.list_pinned_nodes(wf_id)
-        state = await engine.execute(
-            wf, trigger_data=trigger_data, variables=variables,
-            pinned_data=pinned_data if pinned_data else None,
-        )
+
+        # 设置节点状态回调 → 写入工作动态（审批等待等实时事件）
+        user_id = self._get_user_id(request)
+        emitter = getattr(self, '_wf_event_emitter', None)
+        if emitter and user_id:
+            wf_name = wf.name or wf_id
+            async def _node_change_cb(exec_id, node_id, node_name, node_type, status, output=None, error=None):
+                try:
+                    await emitter.on_node_status_change(
+                        user_id=user_id,
+                        execution_id=exec_id,
+                        workflow_name=wf_name,
+                        node_id=node_id,
+                        node_name=node_name,
+                        node_type=node_type,
+                        status=status,
+                        output=output,
+                        error=error,
+                    )
+                except Exception:
+                    pass
+            engine._on_node_change = _node_change_cb
+
+        try:
+            state = await asyncio.wait_for(
+                engine.execute(
+                    wf, trigger_data=trigger_data, variables=variables,
+                    pinned_data=pinned_data if pinned_data else None,
+                ),
+                timeout=280,  # 4分40秒，留余量给前端5分钟超时
+            )
+        except asyncio.TimeoutError:
+            engine._on_node_change = None
+            return self._json_response(
+                {"error": "工作流执行超时（超过 280 秒），请简化工作流或检查节点配置"}, status=504)
+
+        engine._on_node_change = None  # 清理回调，避免跨请求泄漏
+
         # 保存执行记录
+        org_id = self._get_org_id(request)
         await store.save_execution(
             state.execution_id, wf_id, state.status,
             data=state.to_dict(), trigger_data=body,
+            user_id=user_id, org_id=org_id,
         )
+
+        # 写入工作动态事件
+        emitter = getattr(self, '_wf_event_emitter', None)
+        if emitter and user_id:
+            try:
+                wf_name = wf.name if hasattr(wf, 'name') else wf_id
+                total_nodes = len(state.node_states) if hasattr(state, 'node_states') else 0
+                duration = (state.end_time - state.start_time) if state.end_time and state.start_time else 0
+                await emitter.on_workflow_completed(
+                    user_id=user_id,
+                    execution_id=state.execution_id,
+                    workflow_name=wf_name,
+                    status=state.status,
+                    total_nodes=total_nodes,
+                    duration_seconds=duration,
+                )
+            except Exception as e:
+                logger.debug("工作流事件写入跳过: %s", e)
+
         return self._json_response(state.to_dict())
 
     async def _handle_wfe_executions(self, request) -> Any:
@@ -8770,12 +9361,20 @@ class APIChannel(BaseChannel):
     # ── 触发器 CRUD 端点 ──────────────────────────────────
 
     async def _handle_trigger_list(self, request) -> Any:
-        """GET /api/v1/triggers — 触发器列表。"""
+        """GET /api/v1/triggers — 触发器列表（按组织隔离：只返回属于本org工作流的触发器）。"""
         trigger_mgr = getattr(self, "_trigger_manager", None)
         if not trigger_mgr:
             return self._json_response({"error": "Trigger manager not initialized"}, status=503)
         workflow_id = request.query.get("workflow_id", "")
         triggers = await trigger_mgr.list_triggers(workflow_id=workflow_id)
+        # 按 org 隔离：只返回属于当前用户 org 的工作流所关联的触发器
+        org_id = self._get_org_id(request)
+        if org_id:
+            store, _, _ = self._get_wfe()
+            if store:
+                org_wfs = await store.list_workflows(org_id=org_id)
+                org_wf_ids = {w["id"] for w in org_wfs}
+                triggers = [t for t in triggers if t.workflow_id in org_wf_ids]
         return self._json_response({"triggers": [t.to_dict() for t in triggers]})
 
     async def _handle_trigger_create(self, request) -> Any:

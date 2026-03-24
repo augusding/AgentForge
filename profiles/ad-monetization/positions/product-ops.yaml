@@ -71,20 +71,28 @@ dashboard:
       name: "新增广告主"
       unit: ""
       direction: "higher_is_better"
+      source:
+        type: "manual"
     - key: "first_charge_rate"
       name: "首充率"
       unit: "%"
       target: ">30"
       direction: "higher_is_better"
+      source:
+        type: "manual"
     - key: "advertiser_retention"
       name: "广告主留存率"
       unit: "%"
       target: ">60"
       direction: "higher_is_better"
+      source:
+        type: "manual"
     - key: "feature_adoption"
       name: "新功能渗透率"
       unit: "%"
       direction: "higher_is_better"
+      source:
+        type: "manual"
 
 knowledge_scope:
   - "运营活动SOP"
@@ -92,3 +100,10 @@ knowledge_scope:
   - "投放最佳实践"
   - "行业案例库"
   - "竞品运营策略"
+
+onboarding:
+  tip: "助力广告主赋能和运营活动策划"
+  prompts:
+    - "新广告主的首充率偏低，帮我设计一套新客激励方案"
+    - "帮我撰写一篇游戏行业投放最佳实践案例"
+    - "本周新功能渗透率不到20%，如何策划推广活动提升使用率？"

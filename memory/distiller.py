@@ -263,6 +263,120 @@ class MemoryDistiller:
             f"- 发现矛盾: {stats['conflicts_found']} 条\n"
         )
 
+    # ── V24: 对话级语义蒸馏（实时） ────────────────────────
+
+    async def distill_conversation(
+        self,
+        user_message: str,
+        assistant_response: str,
+        tools_used: list[str],
+        agent_id: str = "_workstation",
+        user_id: str = "",
+        position_id: str = "",
+        org_id: str = "",
+        existing_prefs: dict | None = None,
+        existing_patterns: list | None = None,
+    ) -> list[dict]:
+        """
+        对话结束后的实时语义蒸馏。
+
+        从对话中提取值得长期记住的用户特征，避免与信号蒸馏重复。
+        使用 Tier1 小模型，成本极低（~500 token prompt）。
+
+        Returns:
+            list[dict]: 蒸馏结果，每项 {"content": str, "importance": float}
+        """
+        # 跳过条件：对话太短、纯闲聊
+        if not user_message or len(user_message) < 10:
+            return []
+        if not assistant_response or len(assistant_response) < 50:
+            return []
+
+        # 构建已知信息列表（避免与信号蒸馏重复）
+        already_known = []
+        if existing_prefs:
+            for k, v in existing_prefs.items():
+                already_known.append(f"参数偏好: {k}={v}")
+        if existing_patterns:
+            for p in existing_patterns[:10]:
+                pk = p.get("pattern_key", "") if isinstance(p, dict) else str(p)
+                already_known.append(f"行为模式: {pk}")
+
+        known_text = "\n".join(already_known) if already_known else "无"
+        tools_text = ", ".join(tools_used[:5]) if tools_used else "无"
+
+        prompt = f"""从以下对话中提取值得长期记住的用户特征。
+
+## 已知信息（不要重复提取）
+{known_text}
+
+## 只提取以下类型的新信息
+- 工作风格和沟通偏好（不是具体参数值）
+- 业务关注重点和决策倾向
+- 关键事实（人名、项目、截止日期）
+- 经验教训（什么方法有效/无效）
+
+## 对话内容
+用户: {user_message[:500]}
+AI: {assistant_response[:500]}
+使用工具: {tools_text}
+
+## 输出格式（严格 JSON 数组）
+[{{"content": "一句话描述", "importance": 0.7}}]
+
+如果没有新信息值得记住，返回空数组 []。
+只输出JSON，不要其他文字。"""
+
+        try:
+            response = await self.llm.chat(
+                model_alias="tier1",
+                system="你是用户画像分析专家。从对话中提取用户的持久特征。严格输出JSON。",
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=300,
+                temperature=0.2,
+                agent_id="_conversation_distiller",
+            )
+
+            text = response.content.strip()
+            start = text.find("[")
+            end = text.rfind("]")
+            if start >= 0 and end > start:
+                text = text[start:end + 1]
+
+            items = json.loads(text)
+            if not isinstance(items, list):
+                return []
+
+            # 过滤和存储
+            stored = []
+            for item in items[:3]:  # 最多 3 条
+                content = item.get("content", "").strip()
+                importance = min(max(float(item.get("importance", 0.7)), 0.5), 0.9)
+                if not content or len(content) < 4:
+                    continue
+
+                await self.store.store(
+                    agent_id=agent_id,
+                    content=content,
+                    type="long_term",
+                    importance=importance,
+                    category="distilled",
+                    source="conversation_distillation",
+                    importance_label="high" if importance >= 0.8 else "medium",
+                    org_id=org_id,
+                )
+                stored.append({"content": content, "importance": importance})
+                logger.info("对话蒸馏: '%s' (importance=%.1f)", content[:60], importance)
+
+            return stored
+
+        except json.JSONDecodeError as e:
+            logger.debug("对话蒸馏JSON解析失败: %s", e)
+            return []
+        except Exception as e:
+            logger.warning("对话蒸馏异常: %s", e)
+            return []
+
     # ── V4: Skill Knowledge 蒸馏 ────────────────────────
 
     async def distill_to_skill(

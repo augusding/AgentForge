@@ -71,11 +71,15 @@ class Sandbox:
             script_path = f.name
 
         try:
+            # 工作目录设为 data/outputs/，生成的文件自动在可下载路径下
+            _cwd = Path("data/outputs")
+            _cwd.mkdir(parents=True, exist_ok=True)
             proc = await asyncio.create_subprocess_exec(
                 sys.executable, script_path,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                cwd=str(_cwd),
             )
 
             try:

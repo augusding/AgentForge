@@ -65,11 +65,7 @@ guardrails:
     enabled: true
     pii_detection: true
     pii_masking: false
-    sensitive_words:
-    - 价格
-    - 合同
-    - 法律
-    - 删除
+    sensitive_words: []
   permission:
     enabled: true
     levels:
@@ -102,14 +98,14 @@ llm:
   cooldown_seconds: 300
   tiers:
     tier1:
-      provider: minimax
-      model: MiniMax-M2.5
-      api_key_env: MINIMAX_API_KEY
-    tier2:
-      enabled: true
       provider: deepseek
       model: deepseek-chat
       api_key_env: DEEPSEEK_API_KEY
+    tier2:
+      enabled: true
+      provider: minimax
+      model: MiniMax-M2.5
+      api_key_env: MINIMAX_API_KEY
     tier3:
       enabled: true
       provider: anthropic
