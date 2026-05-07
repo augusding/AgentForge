@@ -1,0 +1,8 @@
+name: UAT 测试工作流
+version: '1.0'
+description: 自动化测试用
+nodes:
+- id: n1
+  type: code
+- id: n2
+  type: notification
